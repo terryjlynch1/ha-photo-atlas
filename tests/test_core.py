@@ -142,3 +142,43 @@ class CoreTests(IsolatedAsyncioTestCase):
         ]:
             with self.assertRaises(ValueError):
                 resolve_sources(roots, {"folders": bad})
+
+    async def test_collection_permissions_and_conflict(self):
+        client = Mock()
+        client.user.is_admin = False
+        state = self.library.collections.state
+        msg = {
+            "id": 1,
+            "type": "photo_atlas/collection",
+            "action": "save",
+            "name": "Kitchen",
+            "revision": state["revision"],
+            "mode": "photos",
+            "members": [self.record["id"] + ":" + self.record["version"]],
+            "make_default": True,
+        }
+        with self.assertRaises(Unauthorized):
+            api.edit_collection(self.hass, client, msg)
+        client.user.is_admin = True
+        api.edit_collection(self.hass, client, msg)
+        await self.hass.async_block_till_done(True)
+        revised = self.library.collections.state
+        self.assertEqual(revised["default"], revised["lists"][-1]["id"])
+        api.edit_collection(self.hass, client, msg)
+        await self.hass.async_block_till_done(True)
+        client.send_error.assert_called_once()
+        await atlas.async_unload_entry(self.hass, self.entry)
+        await self.load()
+        self.assertEqual(self.library.collections.state, revised)
+        api.edit_collection(
+            self.hass,
+            client,
+            {
+                "id": 2,
+                "action": "delete",
+                "revision": revised["revision"],
+                "key": revised["default"],
+            },
+        )
+        await self.hass.async_block_till_done(True)
+        self.assertIsNone(self.library.collections.state["default"])

@@ -14,6 +14,8 @@ from threading import Event
 
 from PIL import Image, ImageOps
 
+from .collections import folder_chain
+
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
@@ -189,7 +191,7 @@ class Catalogue:
                     source = self.safe_source(relative)
                     stat = source.stat()
                     version = hashlib.sha256(
-                        f"{stat.st_mtime_ns}:{stat.st_size}".encode()
+                        f"{stat.st_mtime_ns}:{stat.st_size}:{stat.st_ctime_ns}:{stat.st_ino}".encode()
                     ).hexdigest()[:20]
                     identifier = hashlib.sha256(relative.encode()).hexdigest()[:32]
                     thumbnail = self.thumbnails / f"{identifier}-{version}.jpg"
@@ -283,11 +285,17 @@ class Catalogue:
                 raise ValueError("Catalogue changed; reload the first page")
             total = database.execute("SELECT COUNT(*) FROM photos").fetchone()[0]
             records = database.execute(
-                "SELECT record FROM photos ORDER BY id LIMIT ? OFFSET ?",
+                "SELECT record,path FROM photos ORDER BY id LIMIT ? OFFSET ?",
                 (min(500, max(0, limit)), max(0, offset)),
             )
-            items = [json.loads(row[0]) for row in records]
-            for record in items:
+            items = []
+            for raw, path in records:
+                record = json.loads(raw)
+                chain = list(folder_chain(path, self.sources))
+                record["folders"] = [key for key, _ in chain]
+                record["folder"] = chain[-1][1]
+                record["folder_labels"] = [name for _, name in chain]
+                items.append(record)
                 record["description"] = description_text(record.get("description"))
             return {"revision": current, "total": total, "skipped": skipped, "items": items}
 
@@ -315,7 +323,9 @@ class Catalogue:
         self.sources[row[0].partition("/")[0]].validate()
         original = self.safe_source(row[0])
         stat = original.stat()
-        current = hashlib.sha256(f"{stat.st_mtime_ns}:{stat.st_size}".encode()).hexdigest()[:20]
+        current = hashlib.sha256(
+            f"{stat.st_mtime_ns}:{stat.st_size}:{stat.st_ctime_ns}:{stat.st_ino}".encode()
+        ).hexdigest()[:20]
         if current != version:
             raise FileNotFoundError("Stale photo")
         return original

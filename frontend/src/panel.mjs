@@ -1,4 +1,5 @@
 import { localeFor, timeOptions, photoDate, fetchOriginal } from './common.mjs';
+import { manageCollections } from './manager.mjs';
 import { startFrame, mountFrame } from './frame.mjs';
 import L from 'leaflet';
 import HeatLayer from 'leaflet.heat';
@@ -219,7 +220,7 @@ class PhotoAtlasPanel extends HTMLElement {
         <header>${button('menu', 'Open sidebar')}<div class="album-title"><h1>My Photos</h1><div class="count"></div></div>
           <div class="modes" role="group" aria-label="Photo view"><button data-mode="map" aria-label="Map" aria-pressed="true">${icon('map')}<span>Map</span></button><button data-mode="grid" aria-label="Photos" aria-pressed="false">${icon('grid')}<span>Photos</span></button></div>${button('frame', 'Start slideshow')}${button('refresh', 'Refresh photos')}${button('home', 'Return to dashboard')}
         </header>
-        <div class="search-row"><input name="query" type="search" placeholder="Search captions or countries" aria-label="Search captions or countries"></div>
+        <div class="search-row"><input name="query" type="search" placeholder="Search captions or countries" aria-label="Search captions or countries"><button data-action="collections" hidden>Show on frame</button></div>
         <div class="filters">
           <label class="trip">Select trip<select name="trip"><option value="">All trips</option></select></label>
           <div class="filter-options">
@@ -461,6 +462,9 @@ class PhotoAtlasPanel extends HTMLElement {
       }
       this._setMode(this._mode);
       this._photos = result.items;
+      this._playback = result.playback;
+      this.shadowRoot.querySelector('[data-action=collections]').hidden =
+        !result.playback || !this.hass.user?.is_admin;
       const countryById = new Map(this._photos.map((photo) => [photo.id, photoCountry(photo)]));
       this._countries = countryById;
       const countries = new Set([...countryById.values()].filter(Boolean)).size;
@@ -519,6 +523,7 @@ class PhotoAtlasPanel extends HTMLElement {
         target,
       );
     const action = target.dataset.action;
+    if (action === 'collections') return manageCollections(this);
     if (action === 'frame') {
       this._pauseItinerary();
       startFrame(this);

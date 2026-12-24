@@ -15,6 +15,7 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .api import register_api
 from .catalogue import Catalogue
+from .collections import Collections
 from .const import DEFAULTS, DOMAIN, PANEL
 from .media import resolve_sources
 
@@ -28,7 +29,9 @@ CARD = f"{ASSETS}/card.js?v={VERSION}"
 class Library:
     """Run one background scan at a time, keeping the previous revision readable."""
 
-    def __init__(self, hass, store, settings):
+    def __init__(self, hass, store, settings, collections):
+        self.collections = collections
+        self.collection_lock = asyncio.Lock()
         self.hass = hass
         self.store = store
         self.settings = {k: settings[k] for k in DEFAULTS}
@@ -82,6 +85,12 @@ async def async_setup_entry(hass, entry):
         store = await hass.async_add_executor_job(
             Catalogue, sources, hass.config.path(".storage", DOMAIN)
         )
+        collections = await hass.async_add_executor_job(
+            Collections,
+            store.cache,
+            sources,
+            bool(settings.get("initial_frame") or settings.get("frame_folder")),
+        )
     except (OSError, ValueError) as error:
         raise ConfigEntryNotReady("Check Photo Atlas media folders and cache") from error
     await panel_custom.async_register_panel(
@@ -94,7 +103,7 @@ async def async_setup_entry(hass, entry):
         require_admin=False,
     )
     frontend.add_extra_js_url(hass, CARD)
-    library = hass.data[DOMAIN] = Library(hass, store, settings)
+    library = hass.data[DOMAIN] = Library(hass, store, settings, collections)
     entry.async_on_unload(
         async_track_time_interval(
             hass, library.refresh, timedelta(minutes=settings["scan_minutes"])

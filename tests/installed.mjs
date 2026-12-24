@@ -86,6 +86,17 @@ try {
   await page.locator('.stage img').waitFor();
   await page.locator('.jump').click();
   await page.locator('.photo[data-linked] img[src]').waitFor();
+  await page.getByRole('button', { name: 'Show on frame' }).click();
+  const editor = page.locator('dialog.preferences');
+  await editor.locator('[name=label]').fill('Synthetic collection');
+  await editor.locator('.include').click();
+  await editor.locator('[name=default]').check();
+  await editor.locator('.save').click();
+  await editor.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Show on frame' }).click();
+  await editor.locator('select[name=collection]').selectOption({ label: 'Synthetic collection' });
+  assert.equal(await editor.locator('.choices input').first().isChecked(), true);
+  await editor.locator('header button').click();
   if (fixture.maps) {
     await page.locator('.map-choice').waitFor();
     await page.waitForLoadState('networkidle');

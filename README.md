@@ -42,6 +42,14 @@ The preview is distributed through GitHub. A searchable Marketplace listing requ
 
 Use the integration’s **Configure** action to change folders, title, map access, timing and display preferences. The defaults are a 15-minute scan interval, a five-day gap between trips, 15 seconds of dashboard inactivity, two minutes per slide and two minutes before returning from frame details. Reload open dashboard tabs after changing options.
 
+## Choose what appears on the frame
+
+Administrators can filter Photos by search, trip, day or map area, then open **Show on frame**. Name a new collection or select one to edit. Choose all photos, folders including their subfolders, or individual photos. Tick thumbnails one at a time or use **Add all results** for the filtered set. Save with **Household default** to set the shared selection.
+
+Folder selections grow with each scan. Individual selections refer to the indexed version of each file. Re-select changed or moved files. Unavailable selections stay saved until cleared. Removing a collection pauses its screens until someone chooses another. Everyone can still browse the full gallery.
+
+Use **Frame** on the dashboard card to follow the household or select a collection for the current user in this browser. The same choice applies to automatic and manual playback, including the Photos sidebar. Active frames check for collection edits every 30 seconds. Refresh the dashboard to see new names.
+
 ## Put the frame on a dashboard
 
 Add the **Photo Atlas** card to each chosen dashboard view. You can also add a manual card with [this YAML](examples/dashboard-card.yaml).
@@ -74,7 +82,7 @@ Enable maps in **Configure** to see **Map**. OpenFreeMap uses OpenStreetMap data
 
 ## Help test the preview
 
-Try browsing, starting the frame and returning to the same photo in the gallery. Check that a photo in a library-only folder stays out of playback. Try removing the integration on a test system. [Report problems](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose) with your Core version, browser, installation method, type of storage and approximate library size. Leave out real photos, paths, coordinates, tokens and private logs. See [Security](SECURITY.md) for sensitive reports.
+Try browsing, starting the frame and returning to the same photo in the gallery. Check that an excluded photo stays out of playback. Try removing the integration on a test system. [Report problems](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose) with your Core version, browser, installation method, type of storage and approximate library size. Leave out real photos, paths, coordinates, tokens and private logs. See [Security](SECURITY.md) for sensitive reports.
 
 ## Troubleshooting and removal
 

@@ -1,3 +1,4 @@
+import { selection, preferenceKey, choosePhotos } from './collections.mjs';
 import { loadCatalogue } from './model.mjs';
 import { localeFor, photoDate, timeOptions, fetchOriginal, openAlbum } from './common.mjs';
 import css from './frame.css';
@@ -81,7 +82,9 @@ export function mountFrame(host, { signal }) {
     hideTimer,
     hold,
     tap;
-  let revision,
+  let selectionRevision,
+    choice,
+    revision,
     refreshTimer,
     job,
     sourceUrl,
@@ -219,7 +222,25 @@ export function mountFrame(host, { signal }) {
       if (url) URL.revokeObjectURL(url);
     }
   }
+  function clearSlide() {
+    clearTimeout(slideTimer);
+    playlist = [];
+    current = null;
+    surface.querySelectorAll('.slide').forEach((img) => img.remove());
+    job?.abort();
+    epoch++;
+    zoom?.destroy();
+    zoom = null;
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    sourceUrl = null;
+    get('.caption span').textContent = get('.caption small').textContent = '';
+    controls();
+  }
+  let loading = false;
   async function refresh() {
+    if (loading || signal.aborted) return;
+    loading = true;
+    clearTimeout(refreshTimer);
     let delay = 300000;
     try {
       const result = await loadCatalogue(host.hass, () => !signal.aborted);
@@ -228,7 +249,10 @@ export function mountFrame(host, { signal }) {
         delay = 15000;
         return;
       }
+      const chosen = selection(host.hass);
       const unchanged =
+        selectionRevision === result.playback?.revision &&
+        choice === chosen &&
         revision === result.revision &&
         playlist.length &&
         host._settings.shuffle === result.settings.shuffle &&
@@ -240,21 +264,16 @@ export function mountFrame(host, { signal }) {
         return;
       }
       revision = result.revision;
-      const photos = result.items.filter((item) => item.frame);
+      choice = chosen;
+      selectionRevision = result.playback?.revision;
+      const photos = choosePhotos(result.items, result.playback, choice);
       if (!photos.length) {
-        notice.textContent = result.scanning ? 'Indexing photos…' : 'No photos in the frame folder';
-        clearTimeout(slideTimer);
-        playlist = [];
-        current = null;
-        surface.querySelectorAll('.slide').forEach((img) => img.remove());
-        job?.abort();
-        epoch++;
-        zoom?.destroy();
-        zoom = null;
-        if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-        sourceUrl = null;
-        get('.caption span').textContent = get('.caption small').textContent = '';
-        controls();
+        notice.textContent = result.scanning
+          ? 'Indexing photos…'
+          : result.playback
+            ? 'Playback paused. Collection empty or unavailable. Choose a collection on the dashboard card.'
+            : 'No photos in the frame folder';
+        clearSlide();
         delay = 15000;
         return;
       }
@@ -269,14 +288,21 @@ export function mountFrame(host, { signal }) {
         );
       playlist = photos;
       index = photos.findIndex((item) => item.id === current?.id && item.version === current?.version);
-      if (index < 0) await show(0);
-      else schedule();
+      if (index < 0) {
+        if (current) {
+          clearSlide();
+          playlist = photos;
+        }
+        await show(0);
+      } else schedule();
     } catch {
       if (!signal.aborted) {
+        clearSlide();
         notice.textContent = 'Library unavailable. Retrying shortly.';
         delay = 15000;
       }
     } finally {
+      loading = false;
       if (!signal.aborted) refreshTimer = setTimeout(refresh, delay);
     }
   }
@@ -386,6 +412,18 @@ export function mountFrame(host, { signal }) {
     }
     if (event.key === 'Tab') controls();
   });
+  listen(window, 'storage', (event) => {
+    if (!event.key || event.key === preferenceKey(host.hass)) host.closeFrame();
+  });
+  const checkTimer = setInterval(async () => {
+    if (loading || signal.aborted || !selectionRevision || viewing()) return;
+    try {
+      const data = await host.hass.callWS({ type: 'photo_atlas/settings' });
+      if (data.playback?.revision !== selectionRevision) refresh();
+    } catch {
+      refresh();
+    }
+  }, 30000);
   surface.focus();
   refresh();
   return {
@@ -395,6 +433,7 @@ export function mountFrame(host, { signal }) {
       job?.abort();
       zoom?.destroy();
       clearInterval(clockTimer);
+      clearInterval(checkTimer);
       for (const timer of [refreshTimer, slideTimer, hideTimer, returnTimer, hold, tap]) clearTimeout(timer);
       if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     },
