@@ -1,6 +1,7 @@
 {
   "domain": "photo_atlas",
   "name": "Photo Atlas",
+  "categories": ["productivity_information.documents_photos"],
   "codeowners": ["@terryjlynch1"],
   "config_flow": true,
   "dependencies": ["frontend", "http", "media_source", "panel_custom", "websocket_api"],

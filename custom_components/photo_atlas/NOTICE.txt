@@ -224,6 +224,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 leaflet.heat 0.2.0
 
+Includes simpleheat (c) 2014, Vladimir Agafonkin · https://github.com/mourner/simpleheat
+
 Copyright (c) 2014, Vladimir Agafonkin
 All rights reserved.
 

@@ -1,0 +1,29 @@
+name: Publish verified technical preview
+on:
+  push:
+    tags: ['0.1.0']
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: github.repository == 'terryjlynch1/ha-photo-atlas'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Match the exact archive tested on Core and HAOS
+        run: |
+          python3 scripts/package_release.py
+          cd dist
+          echo "008588ca4bddb06d202e8edb38084fe768000c8919c24230d35435b42e4cb365  photo_atlas.zip" | sha256sum -c
+          sha256sum -c photo_atlas.zip.sha256
+      - name: Publish the tagged pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --prerelease \
+            --repo "$GITHUB_REPOSITORY" --title "Photo Atlas 0.1.0 · Technical preview" \
+            --notes-file docs/preview.md dist/photo_atlas.zip dist/photo_atlas.zip.sha256

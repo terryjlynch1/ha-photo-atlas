@@ -2,9 +2,9 @@
 
 ## Current state
 
-Photo Atlas 0.1.0 is a local beta candidate for [terryjlynch1/ha-photo-atlas](https://github.com/terryjlynch1/ha-photo-atlas). It is ready for local review and testing. No GitHub release, HACS catalogue listing, HAOS deployment or migration is implied by this workspace.
+Photo Atlas 0.1.0 is the [technical preview](https://github.com/terryjlynch1/ha-photo-atlas/releases). Confirm the release status and [hosted checks](https://github.com/terryjlynch1/ha-photo-atlas/actions) on GitHub. Preview installations use the manually extracted ZIP. Marketplace catalogue inclusion follows later.
 
-The product boundary is settled. A single Home Assistant custom integration supplies a local Photos sidebar, gallery, photo viewer, maps, trips, shared hearts, independent frame and an optional dashboard card. Existing dashboard controls remain entirely outside the project. The first distribution path is one custom Marketplace/HACS repository with the same ZIP available for manual installation.
+The product boundary is settled. A single Home Assistant custom integration supplies a local Photos sidebar, gallery, photo viewer, maps, trips, shared hearts, independent frame and an optional dashboard card. Existing dashboard controls remain entirely outside the project. Keep the preview ZIP as an upgrade fixture.
 
 ## Start here
 
@@ -22,11 +22,11 @@ The product boundary is settled. A single Home Assistant custom integration supp
 | Browser model | 17 Node tests include 5,000 and 25,000 synthetic metadata records. These measure neither physical scan performance nor tablet memory use. |
 | UI | Chromium checked responsive grid and viewer, search, zoom, hearts, trips, the dashboard card, manual and idle playback, held input, return, links, empty state, local WebGL fixture, itinerary and simulated map outage. |
 | Network | A separate Chromium test used the installed card, viewer and linked panel against Core’s real HTTP and WebSocket routes. The live map check retrieved style, fonts, sprites and vector tiles through the relay for a synthetic London photo. It verified attribution. This used a minimal host page. Full HAOS and Lovelace testing remains open. |
-| Packaging | The build emits a flat ZIP and SHA-256 file. The local dependency audit and formatting checks ran. CI definitions are present. Hosted jobs require GitHub execution. |
+| Packaging | The build emits a flat ZIP and SHA-256 file. The local dependency audit and formatting checks ran. The preview packaging check matched the embedded simpleheat licence with Leaflet.heat and added explicit credit. The original missing topics check passed after adding four repository topics. |
 
 ## Next work in priority order
 
-- Complete a review of the rights to reused independent code and third-party notices. See [Origins](THIRD_PARTY_NOTICES.md). Inspect the proposed public file list and repository author identity.
+- The maintainer confirmed the origin of the local code in [Origins](THIRD_PARTY_NOTICES.md). Repeat the notice review on dependency changes.
 - Run the [disposable HAOS checklist](DEVELOPMENT.md#check-a-candidate-on-a-disposable-haos-instance), especially a genuine tablet browser, real network mounts, map labels and attribution, reconnects, physical touch and prolonged idle use.
 - Measure initial scan time and storage on representative hardware with an appropriately licensed test collection. The client holds metadata for the whole library. Thumbnails and inactive scopes consume private disk space.
 - Inspect HACS and hassfest on GitHub when publication is authorised. Verify repository description, topics, issue reporting and release asset names. Test installation from the custom link after the first release, then consider public catalogue submission.

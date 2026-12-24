@@ -70,6 +70,12 @@ Once Playwright is installed, run `.venv/bin/python scripts/smoke_install.py --b
 
 For an optional **online check**, run `.venv/bin/python scripts/smoke_install.py --live-maps`. It uses one generated photo at a fixed public London location. The temporary server contacts OpenFreeMap for style, font, sprite and vector tile data. Your network address and the test area are visible to that provider. This check stays out of CI.
 
+## Automated OS installation check
+
+The [HAOS workflow](.github/workflows/haos.yml) runs on release branches or manual dispatch. It boots a disposable, checksum-verified x86-64 Home Assistant OS disk in QEMU with KVM. Only loopback can reach the forwarded port. The workflow installs the packaged files and a synthetic photo, starts the config flow, checks thumbnail creation and frontend modules, then removes the entry. It discards the runner and VM after the job. Never aim this fixture at an existing installation.
+
+For a technical preview, mark the release as a pre-release and publish manual ZIP instructions. Check the exact version, digest and contents of both downloaded assets. Only advertise a custom repository install after a clean install succeeds. Save an ordinary release and catalogue submission for the final phase.
+
 ## Check a candidate on a disposable HAOS instance
 
 1. Take a backup. Use a clean test system and synthetic media. Verify one manual install and one custom repository install after a release is available. Confirm no other custom cards or manual resources are needed.

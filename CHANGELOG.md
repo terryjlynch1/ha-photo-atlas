@@ -1,12 +1,14 @@
 # Changelog
 
-## 0.1.0 · Unreleased beta candidate
+## 0.1.0 · Technical preview
 
 - Added one configurable Home Assistant integration with a Photos sidebar panel and a dashboard card.
 - Added read-only local media scanning, thumbnails, a shared gallery, EXIF details, camera settings, hearts, search, trip and day browsing.
 - Added an independent dashboard frame with per-browser opt-in, touch controls, a clock and a link back to the displayed photo.
 - Added optional OpenFreeMap views, photo locations, heatmap, area filtering and itinerary playback.
 - Added a synthetic preview, automated tests, a ZIP installer with checksum and maintainer documentation.
+
+- Added automated checks for a disposable Home Assistant OS installation and listed Photo Atlas in the documents and photos category.
 
 ### Installation notes
 

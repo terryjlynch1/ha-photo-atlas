@@ -1,21 +1,18 @@
-# Roadmap
+# Photo Atlas release plan
 
-## Before the first public release
+Each phase keeps a single Home Assistant integration, a Photos sidebar and an optional dashboard card. The preview includes the current folder model. Later phases describe planned features.
 
-- Review provenance, licences, file privacy, issue reporting and repository metadata.
-- Verify the manual ZIP on a disposable HAOS instance, then test the custom repository download after publishing.
-- Check physical tablet gestures, narrow screens, keyboard navigation, screen readers, reduced motion, live map attribution, network interruption and overnight playback.
-- Measure storage and first-scan cost on small HAOS hardware. Check repeated scans and updates with a mounted media share.
-- Run hosted validation, prepare release notes and record the tested versions and rollback steps.
+| Phase | Work | Acceptance check |
+| --- | --- | --- |
+| 1. Technical preview | Validate the package, review notices, test a disposable system and publish the 0.1.0 ZIP as a GitHub pre-release. | The attached archive passes checksum and install checks. Browsing and the frame work without online maps. |
+| 2. Library | Browse local and mounted network folders. Scan automatically. Show shared access in setup. Keep a configurable five-day trip gap. | Upgrade a preview installation without changing its frame folder, preferences or originals. Test duplicate paths, missing mounts and recovery. |
+| 3. Collections | Administrators manage collections of all photos, selected folders or individual pictures. Each browser can follow the household default or select another collection. | Two screens share edits while keeping separate choices. A missing collection cannot silently expand playback. |
+| 4. Presentation | Configure captions, dates, clock and photo details. Add Classic, Light, Dark, Muted and Automatic maps with independent detail presets and per-browser overrides. | Test missing EXIF fields, themes, map outages, per-user reset and the map shortcut. |
+| 5. Release candidate | Verify devices, upgrades, recovery, performance, accessibility and documentation. | Check a real tablet, mounted storage, a full day of playback, restart and rollback. Record timings, memory and disk use. |
+| 6. Catalogue | Publish a full release with verified ZIP and checksum. Test installation from a custom repository link and submit to hacs/default. | Track external review and verify search and installation after acceptance. |
 
-## Candidate follow-up work
+## Boundaries
 
-- Give administrators visibility into cache sizes and a safe way to clear retired library scopes while preserving shared reactions.
-- Reduce metadata transfer and processing for very large collections. Profile first, especially when the same catalogue is open on multiple displays.
-- Expand UI translation and expose accessibility improvements driven by device testing.
-- Investigate optional self-hosted map assets and additional image formats where the browser and Core can support them reliably.
-- Evaluate separate user permissions if shared household visibility is too broad. Any such feature must protect every API path.
+Keep photos read-only. All signed-in users can browse every configured photo, including locations. Collections change playback only. Keep automatic playback and online maps opt-in. OpenFreeMap needs no API key.
 
-## Outside the first release
-
-Household automation controls, dashboard replacement, cloud photo accounts, editing originals, face recognition, private legacy migrations and device wake management are outside the current scope.
+Household automation controls, dashboard replacement, cloud photo accounts, editing originals, face recognition, legacy dashboard migration and device wake management remain outside this release.
