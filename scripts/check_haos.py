@@ -3,15 +3,14 @@
 import base64
 import json
 import secrets
+import shlex
 import socket
 import time
-from http.client import HTTPException
 from pathlib import Path
-from urllib.error import URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-ORIGIN = "http://127.0.0.1:18123"
+ORIGIN = "http://127.0.0.1:8123"
 FLOW = "/api/config/config_entries/flow"
 
 
@@ -60,32 +59,20 @@ def request(path, body=None, token=None, method=None):
 
 
 def wait_for_core():
-    for attempt in range(110):
+    """Check onboarding inside the guest without exposing a listener on the runner."""
+    probe = (
+        "import json, urllib.request; "
+        "steps=json.load(urllib.request.urlopen('http://127.0.0.1:8123/api/onboarding', timeout=4)); "
+        "assert any(s['step']=='user' and not s['done'] for s in steps); print('ready')"
+    )
+    for attempt in range(50):
         try:
-            steps = request("/api/onboarding")
-            if isinstance(steps, list) and any(
-                s["step"] == "user" and not s["done"] for s in steps
-            ):
+            if guest("docker exec homeassistant python3 -c " + shlex.quote(probe)) == "ready":
                 return
-        except (URLError, OSError, ValueError, HTTPException) as error:
+        except (RuntimeError, OSError, ValueError) as error:
             if attempt % 6 == 0:
-                print(type(error).__name__, getattr(error, "code", ""))
-        if attempt % 6 == 0:
-            print("Waiting for a new Core installation", attempt * 10, "s")
-            if attempt:
-                try:
-                    print(guest("docker ps --format '{{.Names}} {{.Image}} {{.Status}}'"))
-                    if attempt % 12 == 0:
-                        print(
-                            guest(
-                                "docker logs --tail 150 hassio_supervisor 2>&1 | "
-                                "grep -Ei 'homeassistant image|download|dns|timeout|connection|unhealthy' | "
-                                "sed -E 's#https?://[^ ]+#URL#g; s/[a-zA-Z0-9_.=-]{48,}/[redacted]/g' | tail -8"
-                            )
-                        )
-                except (RuntimeError, OSError, ValueError) as error:
-                    print(type(error).__name__)
-        time.sleep(10)
+                print("Waiting for a new Core installation", type(error).__name__)
+        time.sleep(8)
     raise TimeoutError("Core onboarding unavailable")
 
 
@@ -103,6 +90,14 @@ def main():
         "docker restart homeassistant"
     )
     wait_for_core()
+    script = Path(__file__).read_text()
+    print(
+        guest("docker exec homeassistant python3 -c " + shlex.quote(script + "\ncheck_install()"))
+    )
+
+
+def check_install():
+    """Run in the newly provisioned Core container. Keep test credentials inside it."""
     client = ORIGIN + "/"
     auth = request(
         "/api/onboarding/users",
@@ -126,9 +121,7 @@ def main():
     for name in ("panel", "card"):
         request("/photo_atlas_static/" + name + ".js")
     for _ in range(30):
-        if guest(
-            "find /mnt/data/supervisor/homeassistant/.storage/photo_atlas -name '*.jpg' | head -1"
-        ):
+        if any(Path("/config/.storage/photo_atlas").rglob("*.jpg")):
             break
         time.sleep(1)
     else:
@@ -138,5 +131,5 @@ def main():
     print("HAOS setup, scan, frontend modules and removal passed")
 
 
-if __name__ == "__main__":
+if __name__ == "__main__" and "__file__" in globals():
     main()
