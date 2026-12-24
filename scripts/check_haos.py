@@ -7,7 +7,7 @@ import shlex
 import socket
 import time
 from pathlib import Path
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, urlopen
 
 ORIGIN = "http://127.0.0.1:8123"
@@ -33,7 +33,7 @@ def guest(command):
             result = send("guest-exec-status", pid=task["pid"])
             if result["exited"]:
                 if result.get("exitcode") != 0:
-                    raise RuntimeError(base64.b64decode(result.get("err-data", ""))[:400])
+                    raise RuntimeError(base64.b64decode(result.get("err-data", ""))[-700:])
                 return base64.b64decode(result.get("out-data", "")).decode().strip()
             time.sleep(1)
         raise TimeoutError("Guest command did not complete")
@@ -98,6 +98,14 @@ def main():
 
 def check_install():
     """Run in the newly provisioned Core container. Keep test credentials inside it."""
+    global ORIGIN
+    # New installations can redirect the legacy onboarding port. Resolve the
+    # target before POST, which urllib will not replay across a 307.
+    with urlopen(ORIGIN + "/api/onboarding", timeout=10) as response:
+        target = urlsplit(response.url)
+        assert target.hostname == "127.0.0.1" and target.scheme == "http"
+        ORIGIN = target.scheme + "://" + target.netloc
+    print("Onboarding port", target.port or 80)
     client = ORIGIN + "/"
     auth = request(
         "/api/onboarding/users",
