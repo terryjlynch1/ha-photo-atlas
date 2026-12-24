@@ -29,7 +29,7 @@ class CoreTests(IsolatedAsyncioTestCase):
         hass.config.media_dirs = {"local": str(base)}
         (base / "Frame").mkdir()
         Image.new("RGB", (30, 20), "cyan").save(base / "Frame" / "image.jpg")
-        self.data = config_flow.form_schema({}, ["local/Frame"])({"frame_folder": "local/Frame"})
+        self.data = config_flow.form_schema({}, ["local/Frame"])({"folders": ["local/Frame"]})
         self.entry = SimpleNamespace(data=self.data, options={}, async_on_unload=self.addCleanup)
 
         @web.middleware
@@ -115,3 +115,70 @@ class CoreTests(IsolatedAsyncioTestCase):
             with self.assertRaises(web.HTTPNotFound):
                 await map_asset(session, path)
         session.get.assert_not_called()
+
+    async def test_picker_and_preview_upgrade(self):
+        from custom_components.photo_atlas.media import resolve_sources, selected_folders
+
+        roots = self.hass.config.media_dirs
+        root = Path(roots["local"])
+        (root / "Albums" / "Holiday").mkdir(parents=True)
+        (root / ".hidden").mkdir()
+        (root / "Linked").symlink_to(root / "Frame")
+        self.assertEqual(
+            config_flow.folder_choices(roots),
+            ["local/Albums", "local/Albums/Holiday", "local/Frame"],
+        )
+        old = {"frame_folder": "local/Frame", "library_folders": "local/Albums", "trip_days": 3}
+        new = config_flow.form_schema(old, [])({})
+        self.assertEqual(new["folders"], selected_folders(old))
+        self.assertEqual(new["trip_days"], 3)
+        new["initial_frame"] = old["frame_folder"]
+        self.assertEqual(resolve_sources(roots, new), resolve_sources(roots, old))
+        for bad in [
+            [],
+            ["local/Frame", "local/Frame"],
+            ["local/Albums", "local/Albums/Holiday"],
+            ["local/Linked"],
+        ]:
+            with self.assertRaises(ValueError):
+                resolve_sources(roots, {"folders": bad})
+
+    async def test_collection_permissions_and_conflict(self):
+        client = Mock()
+        client.user.is_admin = False
+        state = self.library.collections.state
+        msg = {
+            "id": 1,
+            "type": "photo_atlas/collection",
+            "action": "save",
+            "name": "Kitchen",
+            "revision": state["revision"],
+            "mode": "photos",
+            "members": [self.record["id"] + ":" + self.record["version"]],
+            "make_default": True,
+        }
+        with self.assertRaises(Unauthorized):
+            api.edit_collection(self.hass, client, msg)
+        client.user.is_admin = True
+        api.edit_collection(self.hass, client, msg)
+        await self.hass.async_block_till_done(True)
+        revised = self.library.collections.state
+        self.assertEqual(revised["default"], revised["lists"][-1]["id"])
+        api.edit_collection(self.hass, client, msg)
+        await self.hass.async_block_till_done(True)
+        client.send_error.assert_called_once()
+        await atlas.async_unload_entry(self.hass, self.entry)
+        await self.load()
+        self.assertEqual(self.library.collections.state, revised)
+        api.edit_collection(
+            self.hass,
+            client,
+            {
+                "id": 2,
+                "action": "delete",
+                "revision": revised["revision"],
+                "key": revised["default"],
+            },
+        )
+        await self.hass.async_block_till_done(True)
+        self.assertIsNone(self.library.collections.state["default"])

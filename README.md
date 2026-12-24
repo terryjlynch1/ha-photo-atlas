@@ -2,9 +2,9 @@
 
 Browse a local photo collection from **Photos** in your sidebar. Turn a dashboard tablet into a digital picture frame, press and hold a favourite image to see its details, then jump to the day it was taken. Your existing Home Assistant dashboard stays in place.
 
-**0.1.0 · Technical preview** · [Release downloads](https://github.com/terryjlynch1/ha-photo-atlas/releases) · [Report a problem](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose)
+**0.2.0 · Release candidate branch** · [Release downloads](https://github.com/terryjlynch1/ha-photo-atlas/releases) · [Report a problem](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose)
 
-Start with a backup and a small test folder. This preview supports one folder for playback plus extra folders for browsing. Named collections, individual frame selection and selectable map palettes are planned. See the [roadmap](ROADMAP.md).
+The 0.1.0 download uses a frame folder and optional extra gallery folders. The following setup describes the development version. [Read the 0.1.0 installation guide](https://github.com/terryjlynch1/ha-photo-atlas/blob/0.1.0/README.md) for the preview. See the [roadmap](ROADMAP.md).
 
 ![Photo Atlas gallery with date sorting, search, trip and day filters](docs/library.png)
 
@@ -36,11 +36,28 @@ The preview is distributed through GitHub. A searchable Marketplace listing requ
 
 1. Create a dedicated folder in [Home Assistant media](https://www.home-assistant.io/more-info/local-media/setup-media/). For example, place a few images in `/media/Frame` on HAOS. You can also use a network share that HA already exposes as media.
 2. Go to **Settings → Devices & services → Add integration → Photo Atlas** or [start setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=photo_atlas).
-3. Choose **Frame and library folder**. For the example above, use `local/Frame` when the configured media root is `local`. Choose the alias shown by your installation. A nested path such as `local/Pictures/Frame` works too.
-4. Optionally enter extra library folders, one per line, such as `local/Albums`. They appear only in Photos. Choose distinct folders without overlap. Hidden files, hidden folders and symbolic links are excluded.
+3. Use **Photo folders** to select one or more folders. The picker lists up to 500 suggestions including nested folders. Enter a path such as `local/Pictures/Holidays` for other folders. Choose a parent or its subfolders, never both. Hidden files and links are skipped.
+4. Confirm all signed-in users may view these photos. New installations start with all photos eligible for the frame. Upgrading from 0.1.0 preserves the old frame folder and excludes browsing-only folders from initial playback.
 5. Save, then open **Photos**. Large libraries take time to index. The refresh button starts a scan for admins and reloads the catalogue for other users.
 
 Use the integration’s **Configure** action to change folders, title, map access, timing and display preferences. The defaults are a 15-minute scan interval, a five-day gap between trips, 15 seconds of dashboard inactivity, two minutes per slide and two minutes before returning from frame details. Reload open dashboard tabs after changing options.
+
+## Choose what appears on the frame
+
+Administrators can filter Photos by search, trip, day or map area, then open **Show on frame**. Name a new collection or select one to edit. Choose all photos, folders including their subfolders, or individual photos. Tick thumbnails one at a time or use **Add all results** for the filtered set. Save with **Household default** to set the shared selection.
+
+Folder selections grow with each scan. Individual selections refer to the indexed version of each file. Re-select changed or moved files. Unavailable selections stay saved until cleared. Removing a collection pauses its screens until someone chooses another. Everyone can still browse the full gallery.
+
+Use **Frame** on the dashboard card to follow the household or select a collection for the current user in this browser. The same choice applies to automatic and manual playback, including the Photos sidebar. Active frames check for collection edits every 30 seconds. Refresh the dashboard to see new names.
+
+## Personalise captions, details and maps
+
+An administrator sets household defaults in **Configure**. In **Photos**, open the gear beside search to adjust this browser for your signed-in account. **Use household defaults** clears your display overrides. The map button also opens map-only preferences. Resetting there keeps your photo settings.
+
+- **Captions** use the image’s EXIF ImageDescription. Switch the gallery caption, frame description, capture date and clock independently. Missing descriptions stay blank unless you choose the country derived locally from GPS, the containing folder name or the filename.
+- **Photo details** start with description, date, time, exposure settings and a map shortcut when maps are enabled and the image has coordinates. Choose extra metadata such as filename, camera make or model, lens and focal length. Missing fields stay hidden.
+- **Colour** starts at Classic. Choose Light, Dark, Muted or Automatic to follow Home Assistant’s theme.
+- **Markings** start at Standard. Minimal keeps town names, Full includes all supported categories and Custom lets you pick individual markings. Your custom choices persist across preset changes. Changing colours or markings leaves photo markers and trip lines alone.
 
 ## Put the frame on a dashboard
 
@@ -74,7 +91,7 @@ Enable maps in **Configure** to see **Map**. OpenFreeMap uses OpenStreetMap data
 
 ## Help test the preview
 
-Try browsing, starting the frame and returning to the same photo in the gallery. Check that a photo in a library-only folder stays out of playback. Try removing the integration on a test system. [Report problems](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose) with your Core version, browser, installation method, type of storage and approximate library size. Leave out real photos, paths, coordinates, tokens and private logs. See [Security](SECURITY.md) for sensitive reports.
+Try browsing, starting the frame and returning to the same photo in the gallery. Check that an excluded photo stays out of playback. Try removing the integration on a test system. [Report problems](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose) with your Core version, browser, installation method, type of storage and approximate library size. Leave out real photos, paths, coordinates, tokens and private logs. See [Security](SECURITY.md) for sensitive reports.
 
 ## Troubleshooting and removal
 

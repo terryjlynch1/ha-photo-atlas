@@ -1,4 +1,6 @@
 import { localeFor, timeOptions, photoDate, fetchOriginal } from './common.mjs';
+import { displaySettings, displayDialog, caption as photoCaption, detailDate } from './display.mjs';
+import { manageCollections } from './manager.mjs';
 import { startFrame, mountFrame } from './frame.mjs';
 import L from 'leaflet';
 import HeatLayer from 'leaflet.heat';
@@ -10,6 +12,7 @@ import styles from './panel.css';
 import { installPhotoHearts } from './hearts.mjs';
 import { installPhotoMapChoice } from './map-layer.mjs';
 import {
+  mdiCogOutline,
   mdiPresentationPlay,
   mdiMenu,
   mdiClockStart,
@@ -48,6 +51,7 @@ import {
 import { formatGalleryCameraSettings } from './metadata.mjs';
 
 const paths = {
+  preferences: mdiCogOutline,
   frame: mdiPresentationPlay,
   menu: mdiMenu,
   home: mdiClose,
@@ -170,7 +174,9 @@ class PhotoAtlasPanel extends HTMLElement {
     this.toggleAttribute('narrow', Boolean(value));
   }
   set hass(hass) {
+    const changed = this._hass?.themes?.darkMode !== hass.themes?.darkMode;
     this._hass = hass;
+    if (changed && this._settings?.map_colour === 'Automatic') this.dispatchEvent(new Event('atlas-theme'));
     this.toggleAttribute('dark', Boolean(hass.themes?.darkMode));
     if (this.isConnected && !this._started) this._start();
   }
@@ -219,7 +225,7 @@ class PhotoAtlasPanel extends HTMLElement {
         <header>${button('menu', 'Open sidebar')}<div class="album-title"><h1>My Photos</h1><div class="count"></div></div>
           <div class="modes" role="group" aria-label="Photo view"><button data-mode="map" aria-label="Map" aria-pressed="true">${icon('map')}<span>Map</span></button><button data-mode="grid" aria-label="Photos" aria-pressed="false">${icon('grid')}<span>Photos</span></button></div>${button('frame', 'Start slideshow')}${button('refresh', 'Refresh photos')}${button('home', 'Return to dashboard')}
         </header>
-        <div class="search-row"><input name="query" type="search" placeholder="Search captions or countries" aria-label="Search captions or countries"></div>
+        <div class="search-row"><input name="query" type="search" placeholder="Search captions or countries" aria-label="Search captions or countries"><button data-action="collections" hidden>Show on frame</button>${button('preferences', 'Display preferences')}</div>
         <div class="filters">
           <label class="trip">Select trip<select name="trip"><option value="">All trips</option></select></label>
           <div class="filter-options">
@@ -267,6 +273,20 @@ class PhotoAtlasPanel extends HTMLElement {
     this._events = new AbortController();
     this._abort = new AbortController();
     const options = { signal: this._events.signal };
+    const update = () => {
+      if (!this._baseSettings) return;
+      this._settings = displaySettings(this._baseSettings, this.hass);
+      if (!this.frameOnly && this._results) this._renderResults(true);
+      this.dispatchEvent(new Event('atlas-theme'));
+    };
+    window.addEventListener('photo-atlas-display', update, options);
+    window.addEventListener(
+      'storage',
+      (e) => {
+        if (!e.key || e.key.startsWith('photo-atlas:display:')) update();
+      },
+      options,
+    );
     this._motionQuery = matchMedia('(prefers-reduced-motion: reduce)');
     this._motionQuery.addEventListener(
       'change',
@@ -450,7 +470,8 @@ class PhotoAtlasPanel extends HTMLElement {
     try {
       const result = await loadCatalogue(this._hass, () => this.isConnected && epoch === this._epoch);
       if (!this.isConnected || epoch !== this._epoch) return;
-      this._settings = result.settings;
+      this._baseSettings = result.settings;
+      this._settings = displaySettings(result.settings, this.hass);
       this.shadowRoot.querySelector('h1').textContent = this._settings.title;
       this.shadowRoot.querySelector('.modes').hidden = !this._settings.maps;
       if (!this._settings.maps && this._map) {
@@ -461,6 +482,9 @@ class PhotoAtlasPanel extends HTMLElement {
       }
       this._setMode(this._mode);
       this._photos = result.items;
+      this._playback = result.playback;
+      this.shadowRoot.querySelector('[data-action=collections]').hidden =
+        !result.playback || !this.hass.user?.is_admin;
       const countryById = new Map(this._photos.map((photo) => [photo.id, photoCountry(photo)]));
       this._countries = countryById;
       const countries = new Set([...countryById.values()].filter(Boolean)).size;
@@ -482,7 +506,7 @@ class PhotoAtlasPanel extends HTMLElement {
       this._updateTripControls();
       this._status(
         result.refresh_failed
-          ? 'Refresh failed. Showing the last catalogue.'
+          ? 'Some folders could not be refreshed. Check the media mounts and retry.'
           : result.scanning
             ? 'Indexing photos… ' + result.progress + ' checked'
             : result.skipped
@@ -519,6 +543,8 @@ class PhotoAtlasPanel extends HTMLElement {
         target,
       );
     const action = target.dataset.action;
+    if (action === 'preferences') return displayDialog(this);
+    if (action === 'collections') return manageCollections(this);
     if (action === 'frame') {
       this._pauseItinerary();
       startFrame(this);
@@ -1003,7 +1029,7 @@ class PhotoAtlasPanel extends HTMLElement {
       tile.className = 'photo';
       tile.dataset.photo = photo.id;
       if (photo.id === this._linkedPhotoId) tile.setAttribute('data-linked', '');
-      tile.title = photo.description || photo.filename;
+      tile.title = this._settings.grid_caption ? photoCaption(photo, this._settings) : '';
       const wrap = document.createElement('span');
       wrap.className = 'image-wrap';
       const image = document.createElement('img');
@@ -1017,7 +1043,7 @@ class PhotoAtlasPanel extends HTMLElement {
       wrap.append(image);
       const caption = document.createElement('span');
       caption.className = 'caption';
-      caption.textContent = photo.description || photo.filename;
+      caption.textContent = tile.title;
       const date = document.createElement('time');
       date.textContent = photoDate(photo.taken, this._hass) || 'Undated';
       tile.append(wrap, caption, date);
@@ -1114,6 +1140,7 @@ class PhotoAtlasPanel extends HTMLElement {
     this._drawMap();
     const error = this.shadowRoot.querySelector('.map-error');
     this._retryAtlas = installPhotoMapChoice(
+      this,
       this._map,
       () => this._hass,
       this.shadowRoot.querySelector('.map-actions'),
@@ -1483,6 +1510,7 @@ class PhotoAtlasPanel extends HTMLElement {
     this._viewerMapStatus('Loading map...');
     this._viewerMapPanel.querySelector('[data-action="map-center"]').focus({ preventScroll: true });
     installPhotoMapChoice(
+      this,
       map,
       () => this._hass,
       this._viewerMapPanel.querySelector('.viewer-map-layers'),
@@ -1573,11 +1601,14 @@ class PhotoAtlasPanel extends HTMLElement {
     this._image.style.transform = '';
     this._image.alt = photo.description || photo.filename;
     const caption = this._viewer.querySelector('.viewer-description');
-    caption.querySelector('p').textContent = photo.description || photo.filename;
-    caption.toggleAttribute('data-located', this._settings.maps && hasLocation(photo));
-    caption.querySelector('.location-text').textContent = photo.description || photo.filename;
+    const fields = this._settings.detail_fields;
+    const description = fields.includes('Description') ? photoCaption(photo, this._settings) : '';
+    const located = fields.includes('Map shortcut') && this._settings.maps && hasLocation(photo);
+    caption.querySelector('p').textContent = description;
+    caption.toggleAttribute('data-located', located);
+    caption.querySelector('.location-text').textContent = description || 'Show on map';
     const date = caption.querySelector('time');
-    date.textContent = photoDate(photo.taken, this._hass, true);
+    date.textContent = detailDate(photo, this.hass, fields);
     date.dateTime = photo.taken || '';
     date.hidden = !date.textContent;
     const settings = caption.querySelector('.gallery-camera-settings');
@@ -1585,7 +1616,7 @@ class PhotoAtlasPanel extends HTMLElement {
     settings.hidden = true;
     this._viewer.querySelector('.viewer-position').textContent =
       `${this._index + 1} / ${this._selection.length}`;
-    this._viewer.querySelector('[data-action="map"]').hidden = !this._settings.maps || !hasLocation(photo);
+    this._viewer.querySelector('[data-action="map"]').hidden = !located;
     this._layoutViewerCaption();
     const message = this._viewer.querySelector('.viewer-message');
     message.hidden = false;
@@ -1594,7 +1625,16 @@ class PhotoAtlasPanel extends HTMLElement {
       const original = await fetchOriginal(this._hass, photo, controller.signal);
       if (epoch !== this._viewerEpoch || !this.isConnected) return;
       const metadata = parse(original, {
-        pick: ['FNumber', 'ExposureTime', 'ISO', 'ExposureCompensation'],
+        pick: [
+          'FNumber',
+          'ExposureTime',
+          'ISO',
+          'ExposureCompensation',
+          'Make',
+          'Model',
+          'LensModel',
+          'FocalLength',
+        ],
         translateValues: false,
       }).catch(() => null);
       this._originalUrl = URL.createObjectURL(original);
@@ -1618,12 +1658,22 @@ class PhotoAtlasPanel extends HTMLElement {
       });
       const exif = await metadata;
       if (epoch !== this._viewerEpoch || !this.isConnected) return;
-      const text = formatGalleryCameraSettings({
+      const exposure = formatGalleryCameraSettings({
         aperture: exif?.FNumber,
         shutter: exif?.ExposureTime,
         iso: exif?.ISO,
         exposureBias: exif?.ExposureCompensation ?? '',
       });
+      const text = [
+        fields.includes('Camera settings') && exposure,
+        fields.includes('Camera make') && exif?.Make,
+        fields.includes('Camera model') && exif?.Model,
+        fields.includes('Lens') && exif?.LensModel,
+        fields.includes('Focal length') && Number(exif?.FocalLength) > 0 && exif.FocalLength + ' mm',
+        fields.includes('Filename') && photo.filename !== description && photo.filename,
+      ]
+        .filter(Boolean)
+        .join(' · ');
       if (text.startsWith('f/')) {
         const prefix = document.createElement('i');
         prefix.textContent = 'f';

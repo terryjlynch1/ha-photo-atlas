@@ -36,6 +36,9 @@ const items = Array.from({ length: options.has('empty') ? 0 : 36 }, (_, i) => {
     id: (i + 1).toString(16).padStart(32, '0'),
     version: '0'.repeat(20),
     frame: i % 5 !== 0,
+    folders: [place],
+    folder: place,
+    folder_labels: [place],
     filename: 'example-' + i + '.jpg',
     description: names[i % 6] + ', ' + place,
     taken:
@@ -48,6 +51,20 @@ const items = Array.from({ length: options.has('empty') ? 0 : 36 }, (_, i) => {
     longitude: i === 0 ? null : lon + (i % 6) * 0.025,
   };
 });
+const playback = {
+  revision: 1,
+  default: 'family',
+  lists: [
+    {
+      name: 'Family',
+      id: 'family',
+      mode: 'photos',
+      members: items.filter((p) => p.frame).map((p) => p.id + ':' + p.version),
+    },
+    { name: 'Highlands', id: 'highlands', mode: 'folders', members: ['Highlands'] },
+    { name: 'Everything', id: 'all', mode: 'all', members: [] },
+  ],
+};
 const hearts = new Map();
 const colours = [
   ['#41889a', '#f7e4bd', '#317682', '#113b4a'],
@@ -154,9 +171,22 @@ const hass = {
           total: items.length,
           items: items.slice(message.offset, message.offset + message.limit),
           settings,
+          playback,
         };
       case 'photo_atlas/settings':
-        return settings;
+        return { ...settings, playback };
+      case 'photo_atlas/collection': {
+        const id = message.key || crypto.randomUUID();
+        playback.lists = playback.lists.filter((c) => c.id !== id);
+        if (message.action === 'delete') {
+          if (playback.default === id) playback.default = null;
+        } else {
+          playback.lists.push({ ...message, id });
+          if (message.make_default) playback.default = id;
+        }
+        playback.revision++;
+        return playback;
+      }
       case 'photo_atlas/rescan':
         return;
       case 'photo_atlas/hearts': {

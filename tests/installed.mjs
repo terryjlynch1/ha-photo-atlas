@@ -86,10 +86,39 @@ try {
   await page.locator('.stage img').waitFor();
   await page.locator('.jump').click();
   await page.locator('.photo[data-linked] img[src]').waitFor();
+  await page.getByRole('button', { name: 'Show on frame' }).click();
+  const editor = page.locator('dialog.preferences');
+  await editor.locator('[name=label]').fill('Synthetic collection');
+  await editor.locator('.include').click();
+  await editor.locator('[name=default]').check();
+  await editor.locator('.save').click();
+  await editor.waitFor({ state: 'detached' });
+  await page.getByRole('button', { name: 'Show on frame' }).click();
+  await editor.locator('select[name=collection]').selectOption({ label: 'Synthetic collection' });
+  assert.equal(await editor.locator('.choices input').first().isChecked(), true);
+  await editor.locator('header button').click();
   if (fixture.maps) {
     await page.locator('.map-choice').waitFor();
     await page.waitForLoadState('networkidle');
-    await page.getByText('OpenFreeMap', { exact: true }).first().waitFor();
+    async function checkCredits(selector) {
+      for (const name of ['OpenFreeMap', 'OpenMapTiles', 'OpenStreetMap']) {
+        await page.locator(selector).getByText(name, { exact: true }).first().waitFor();
+      }
+    }
+    await checkCredits('.map-wrap');
+    await page.locator('.map-wrap .map-choice').click();
+    await page.locator('dialog.preferences [name=map_colour]').selectOption('Dark');
+    await page.locator('dialog.preferences [name=map_preset]').selectOption('Minimal');
+    await page.locator('dialog.preferences .save').click();
+    await page.locator('.photo[data-linked]').click();
+    await page.locator('.location-caption').click();
+    await page.locator('.viewer-map-panel .map-choice').waitFor();
+    await checkCredits('.viewer-map-panel');
+    assert.equal(
+      await page.locator('.viewer-map-panel .map-choice').getAttribute('aria-label'),
+      'Map preferences · Dark · Minimal',
+    );
+    console.log('Both maps show provider credits and share the browser override');
     console.log('Relay asset types', [...assets].sort());
     for (const kind of ['planet', 'vector tile', 'styles', 'sprites', 'fonts'])
       assert(assets.has(kind), 'Missing ' + kind);

@@ -1,3 +1,5 @@
+import { caption, displaySettings } from './display.mjs';
+import { selection, preferenceKey, choosePhotos } from './collections.mjs';
 import { loadCatalogue } from './model.mjs';
 import { localeFor, photoDate, timeOptions, fetchOriginal, openAlbum } from './common.mjs';
 import css from './frame.css';
@@ -81,7 +83,9 @@ export function mountFrame(host, { signal }) {
     hideTimer,
     hold,
     tap;
-  let revision,
+  let selectionRevision,
+    choice,
+    revision,
     refreshTimer,
     job,
     sourceUrl,
@@ -204,8 +208,8 @@ export function mountFrame(host, { signal }) {
       index = position;
       zoom = Panzoom(img, { noBind: true, maxScale: 4, minScale: 1, cursor: 'default', contain: 'outside' });
       notice.textContent = '';
-      get('.caption span').textContent = photo.description || '';
-      get('.caption small').textContent = photoDate(photo.taken, host.hass);
+      get('.caption span').textContent = settings().frame_caption ? caption(photo, settings()) : '';
+      get('.caption small').textContent = settings().frame_date ? photoDate(photo.taken, host.hass) : '';
       get('.clock').hidden = !settings().show_clock;
       controls(false);
       schedule();
@@ -219,7 +223,25 @@ export function mountFrame(host, { signal }) {
       if (url) URL.revokeObjectURL(url);
     }
   }
+  function clearSlide() {
+    clearTimeout(slideTimer);
+    playlist = [];
+    current = null;
+    surface.querySelectorAll('.slide').forEach((img) => img.remove());
+    job?.abort();
+    epoch++;
+    zoom?.destroy();
+    zoom = null;
+    if (sourceUrl) URL.revokeObjectURL(sourceUrl);
+    sourceUrl = null;
+    get('.caption span').textContent = get('.caption small').textContent = '';
+    controls();
+  }
+  let loading = false;
   async function refresh() {
+    if (loading || signal.aborted) return;
+    loading = true;
+    clearTimeout(refreshTimer);
     let delay = 300000;
     try {
       const result = await loadCatalogue(host.hass, () => !signal.aborted);
@@ -228,33 +250,34 @@ export function mountFrame(host, { signal }) {
         delay = 15000;
         return;
       }
+      const chosen = selection(host.hass);
       const unchanged =
+        selectionRevision === result.playback?.revision &&
+        choice === chosen &&
         revision === result.revision &&
         playlist.length &&
         host._settings.shuffle === result.settings.shuffle &&
         host._settings.slide_seconds === result.settings.slide_seconds;
-      host._settings = result.settings;
+      host._baseSettings = result.settings;
+      host._settings = displaySettings(result.settings, host.hass);
+      if (current) {
+        get('.caption span').textContent = settings().frame_caption ? caption(current, settings()) : '';
+        get('.caption small').textContent = settings().frame_date ? photoDate(current.taken, host.hass) : '';
+      }
       get('.clock').hidden = !settings().show_clock;
       if (unchanged) {
         if (current && notice.textContent.startsWith('Library unavailable')) notice.textContent = '';
         return;
       }
       revision = result.revision;
-      const photos = result.items.filter((item) => item.frame);
+      choice = chosen;
+      selectionRevision = result.playback?.revision;
+      const photos = choosePhotos(result.items, result.playback, choice);
       if (!photos.length) {
-        notice.textContent = result.scanning ? 'Indexing photos…' : 'No photos in the frame folder';
-        clearTimeout(slideTimer);
-        playlist = [];
-        current = null;
-        surface.querySelectorAll('.slide').forEach((img) => img.remove());
-        job?.abort();
-        epoch++;
-        zoom?.destroy();
-        zoom = null;
-        if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-        sourceUrl = null;
-        get('.caption span').textContent = get('.caption small').textContent = '';
-        controls();
+        notice.textContent = result.scanning
+          ? 'Indexing photos…'
+          : 'Playback paused. Collection empty or unavailable. Choose a collection on the dashboard card.';
+        clearSlide();
         delay = 15000;
         return;
       }
@@ -269,14 +292,21 @@ export function mountFrame(host, { signal }) {
         );
       playlist = photos;
       index = photos.findIndex((item) => item.id === current?.id && item.version === current?.version);
-      if (index < 0) await show(0);
-      else schedule();
+      if (index < 0) {
+        if (current) {
+          clearSlide();
+          playlist = photos;
+        }
+        await show(0);
+      } else schedule();
     } catch {
       if (!signal.aborted) {
+        clearSlide();
         notice.textContent = 'Library unavailable. Retrying shortly.';
         delay = 15000;
       }
     } finally {
+      loading = false;
       if (!signal.aborted) refreshTimer = setTimeout(refresh, delay);
     }
   }
@@ -386,6 +416,18 @@ export function mountFrame(host, { signal }) {
     }
     if (event.key === 'Tab') controls();
   });
+  listen(window, 'storage', (event) => {
+    if (!event.key || event.key === preferenceKey(host.hass)) host.closeFrame();
+  });
+  const checkTimer = setInterval(async () => {
+    if (loading || signal.aborted || !selectionRevision || viewing()) return;
+    try {
+      const data = await host.hass.callWS({ type: 'photo_atlas/settings' });
+      if (data.playback?.revision !== selectionRevision) refresh();
+    } catch {
+      refresh();
+    }
+  }, 30000);
   surface.focus();
   refresh();
   return {
@@ -395,6 +437,7 @@ export function mountFrame(host, { signal }) {
       job?.abort();
       zoom?.destroy();
       clearInterval(clockTimer);
+      clearInterval(checkTimer);
       for (const timer of [refreshTimer, slideTimer, hideTimer, returnTimer, hold, tap]) clearTimeout(timer);
       if (sourceUrl) URL.revokeObjectURL(sourceUrl);
     },

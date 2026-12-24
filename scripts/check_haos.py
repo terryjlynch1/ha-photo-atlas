@@ -124,7 +124,7 @@ def check_install():
     print("Core version", request("/api/config", token=token)["version"])
     form = request(FLOW, {"handler": "photo_atlas"}, token)
     assert form["type"] == "form"
-    result = request(FLOW + "/" + form["flow_id"], {"frame_folder": "local/Frame"}, token)
+    result = request(FLOW + "/" + form["flow_id"], {"folders": ["local/Frame"]}, token)
     assert result["type"] == "create_entry", result.get("errors")
     for name in ("panel", "card"):
         request("/photo_atlas_static/" + name + ".js")

@@ -73,6 +73,8 @@ try {
     .locator('.slide')
     .evaluate(async (el) => await Promise.all(el.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: 'test-results/frame.png' });
+  const heap = await page.evaluate(() => performance.memory?.usedJSHeapSize);
+  if (heap) console.log('Synthetic dashboard frame JS heap bytes', heap);
   await page.mouse.move(600, 400);
   await page.mouse.down();
   await page.waitForTimeout(1050);
@@ -108,10 +110,27 @@ try {
   await page.mouse.dblclick(640, 400);
   await dialog.waitFor({ state: 'detached' });
   await page.locator('input[type=checkbox]').uncheck();
+  const picker = page.getByLabel('Frame collection');
+  await picker.selectOption('highlands');
+  const other = await browser.newPage();
+  await other.goto(url + '/dashboard');
+  await other.getByLabel('Frame collection').waitFor();
+  assert.equal(await other.getByLabel('Frame collection').inputValue(), '');
+  await other.close();
+  await page.reload();
+  await picker.waitFor();
+  assert.equal(await picker.inputValue(), 'highlands');
+  await page.getByText('Start frame').click();
+  await dialog
+    .locator('.frame .caption span')
+    .filter({ hasText: /Highlands/ })
+    .waitFor();
+  await page.keyboard.press('Escape');
+  await picker.selectOption('');
   await page.goto(url + '/photo-atlas?empty');
   await panel.locator('.empty').waitFor();
   await panel.locator('[data-action="frame"]').click();
-  await dialog.getByText('No photos in the frame folder').waitFor();
+  await dialog.getByText(/Playback paused/).waitFor();
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
   await page.goto(url + '/photo-atlas');
@@ -129,6 +148,15 @@ try {
   await panel.locator('[data-mode="map"]').tap();
   await panel.locator('.map-choice').waitFor();
   await panel.locator('.map-choice').tap();
+  const prefs = panel.locator('dialog.preferences');
+  await prefs.locator('[name=map_colour]').selectOption('Dark');
+  await prefs.locator('[name=map_preset]').selectOption('Custom');
+  await prefs.locator('summary').click();
+  await prefs.getByLabel('Cafés').check();
+  await prefs.locator('.save').click();
+  await panel.getByRole('button', { name: 'Map preferences · Dark · Custom' }).click();
+  await prefs.locator('.reset').click();
+  await panel.getByRole('button', { name: 'Map preferences · Classic · Standard' }).waitFor();
   await panel.locator('[name="trip"]').selectOption({ index: 1 });
   await panel.locator('[data-action="itinerary-toggle"]').tap();
   await panel.locator('[data-action="itinerary-play"]').tap();

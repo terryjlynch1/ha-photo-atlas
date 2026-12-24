@@ -11,13 +11,14 @@ from homeassistant.components.http import KEY_HASS, HomeAssistantView
 from homeassistant.core import callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
+from .collections import summary
 from .const import DOMAIN
 from .map_assets import map_asset
 
 
 @callback
 def register_api(hass):
-    for command in (catalogue_page, hearts, settings, rescan):
+    for command in (catalogue_page, hearts, settings, rescan, edit_collection):
         websocket_api.async_register_command(hass, command)
     hass.http.register_view(PhotoView())
     hass.http.register_view(MapView())
@@ -34,7 +35,35 @@ def _library(hass, connection, message):
 @callback
 def settings(hass, connection, message):
     if library := _library(hass, connection, message):
-        connection.send_result(message["id"], library.settings)
+        connection.send_result(
+            message["id"], {**library.settings, "playback": summary(library.collections.state)}
+        )
+
+
+@websocket_api.websocket_command(
+    {
+        schema.Required("type"): "photo_atlas/collection",
+        schema.Required("revision"): int,
+        schema.Required("action"): schema.In(("save", "delete", "default")),
+        schema.Optional("key"): str,
+        schema.Optional("name"): str,
+        schema.Optional("mode"): schema.In(("all", "folders", "photos")),
+        schema.Optional("members"): [str],
+        schema.Optional("make_default"): bool,
+    }
+)
+@websocket_api.require_admin
+@websocket_api.async_response
+async def edit_collection(hass, connection, message):
+    if not (library := _library(hass, connection, message)):
+        return
+    async with library.collection_lock:
+        try:
+            state = await hass.async_add_executor_job(library.collections.update, message)
+        except ValueError as error:
+            connection.send_error(message["id"], "invalid_collection", str(error))
+            return
+        connection.send_result(message["id"], state)
 
 
 @websocket_api.websocket_command({schema.Required("type"): "photo_atlas/rescan"})
@@ -65,6 +94,11 @@ async def catalogue_page(hass, connection, message):
     except ValueError:
         connection.send_error(message["id"], "catalogue_changed", "Restart paging")
         return
+    if not message["offset"]:
+        result["playback"] = library.collections.state
+    if not connection.user.is_admin:
+        for item in result["items"]:
+            item.pop("folder_labels", None)
     result.update(
         scanning=library.scanning,
         refresh_failed=library.error,

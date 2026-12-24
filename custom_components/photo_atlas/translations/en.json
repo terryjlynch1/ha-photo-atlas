@@ -3,58 +3,76 @@
     "step": {
       "user": {
         "title": "Photo Atlas",
-        "description": "Select an existing media folder or enter a nested path such as local/Frames. Available roots include {roots}. All signed-in users can see the catalogue and locations. Originals are read only.",
+        "description": "Choose one or more media folders. All signed-in users can see the full library, originals and GPS data even with maps off. Originals stay read-only. Available roots: {roots}.",
         "data": {
-          "frame_folder": "Frame and library folder",
-          "library_folders": "Extra library folders, one per line",
+          "folders": "Photo folders",
           "title": "Album title",
           "maps": "Enable online maps",
-          "trip_days": "Gap between trips in days",
+          "trip_days": "Start a new holiday after a gap of at least this many days",
           "scan_minutes": "Scan interval in minutes",
           "idle_seconds": "Dashboard idle time in seconds",
           "slide_seconds": "Seconds per slide",
           "gallery_seconds": "Seconds before returning to the slideshow",
           "shuffle": "Shuffle slides",
-          "show_clock": "Show time and date",
-          "landscape_cover": "Fill the screen with landscape photos"
+          "show_clock": "Show the current clock and date on the frame",
+          "landscape_cover": "Fill the screen with landscape photos",
+          "frame_caption": "Show description on the frame",
+          "frame_date": "Show capture date on the frame",
+          "grid_caption": "Show gallery captions",
+          "caption_fallback": "When a description is missing",
+          "detail_fields": "Photo details",
+          "map_colour": "Map colour scheme",
+          "map_preset": "Map markings",
+          "map_categories": "Custom map markings"
         },
         "data_description": {
+          "folders": "Select local folders or mounted network shares. You can also enter a media alias and path such as local/Pictures/Holidays. Choose a parent or its subfolders, never both.",
+          "trip_days": "Five days means 120 hours between consecutive photos. Photos without a capture time appear under Undated.",
           "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local.",
-          "library_folders": "Use separate folders such as local/Albums. These photos never appear on the frame."
+          "map_categories": "Used with Custom. Select individual labels and places here. Browser overrides can be reset in Photos."
         }
       }
     },
     "error": {
-      "invalid_folder": "Choose existing, distinct media subfolders. Nested selections, hidden directories and links are not supported."
+      "invalid_folder": "Select at least one existing media subfolder. Check network mounts, hidden folders, links and overlapping selections."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Photo Atlas",
-        "description": "Select an existing media folder or enter a nested path such as local/Frames. Available roots include {roots}. All signed-in users can see the catalogue and locations. Originals are read only.",
+        "description": "Choose one or more media folders. All signed-in users can see the full library, originals and GPS data even with maps off. Originals stay read-only. Available roots: {roots}.",
         "data": {
-          "frame_folder": "Frame and library folder",
-          "library_folders": "Extra library folders, one per line",
+          "folders": "Photo folders",
           "title": "Album title",
           "maps": "Enable online maps",
-          "trip_days": "Gap between trips in days",
+          "trip_days": "Start a new holiday after a gap of at least this many days",
           "scan_minutes": "Scan interval in minutes",
           "idle_seconds": "Dashboard idle time in seconds",
           "slide_seconds": "Seconds per slide",
           "gallery_seconds": "Seconds before returning to the slideshow",
           "shuffle": "Shuffle slides",
-          "show_clock": "Show time and date",
-          "landscape_cover": "Fill the screen with landscape photos"
+          "show_clock": "Show the current clock and date on the frame",
+          "landscape_cover": "Fill the screen with landscape photos",
+          "frame_caption": "Show description on the frame",
+          "frame_date": "Show capture date on the frame",
+          "grid_caption": "Show gallery captions",
+          "caption_fallback": "When a description is missing",
+          "detail_fields": "Photo details",
+          "map_colour": "Map colour scheme",
+          "map_preset": "Map markings",
+          "map_categories": "Custom map markings"
         },
         "data_description": {
+          "folders": "Select local folders or mounted network shares. You can also enter a media alias and path such as local/Pictures/Holidays. Choose a parent or its subfolders, never both.",
+          "trip_days": "Five days means 120 hours between consecutive photos. Photos without a capture time appear under Undated.",
           "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local.",
-          "library_folders": "Use separate folders such as local/Albums. These photos never appear on the frame."
+          "map_categories": "Used with Custom. Select individual labels and places here. Browser overrides can be reset in Photos."
         }
       }
     },
     "error": {
-      "invalid_folder": "Choose existing, distinct media subfolders. Nested selections, hidden directories and links are not supported."
+      "invalid_folder": "Select at least one existing media subfolder. Check network mounts, hidden folders, links and overlapping selections."
     }
   }
 }

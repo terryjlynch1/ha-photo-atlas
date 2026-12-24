@@ -62,6 +62,22 @@ class CatalogueTests(unittest.TestCase):
         Image.new("RGB", (800, 600), "coral").save(path, exif=exif)
         return path
 
+    def test_replacement_with_preserved_modification_time_is_not_selected(self):
+        import os
+
+        path = self.photo()
+        info = path.stat()
+        self.store.scan()
+        original = self.store.page()["items"][0]
+        replacement = path.with_suffix(".tmp")
+        replacement.write_bytes(path.read_bytes())
+        os.utime(replacement, ns=(info.st_atime_ns, info.st_mtime_ns))
+        replacement.replace(path)
+        with self.assertRaises(FileNotFoundError):
+            self.store.original(original["id"], original["version"])
+        self.store.scan()
+        self.assertNotEqual(original["version"], self.store.page()["items"][0]["version"])
+
     def test_metadata_thumbnail_and_original_preserved(self):
         path = self.photo()
         original = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -296,6 +312,23 @@ class CatalogueTests(unittest.TestCase):
                     self.fail("Catalogue reader blocked behind the index transaction")
                 self.assertEqual(result["total"], 1)
                 writer.rollback()
+
+    def test_offline_share_does_not_block_local_scan(self):
+        self.photo()
+        sources = resolve_sources(
+            {"local": self.base}, {"folders": ["local/photos", "local/Albums"]}, allow_offline=True
+        )
+        store = catalogue.Catalogue(sources, self.base / "cache")
+        self.assertEqual(store.scan(True)["offline"], 1)
+        self.assertEqual(store.page()["total"], 1)
+        extra = self.base / "Albums"
+        extra.mkdir()
+        Image.new("RGB", (50, 40)).save(extra / "extra.jpg")
+        self.assertEqual(store.scan(True)["offline"], 0)
+        self.assertEqual(store.page()["total"], 2)
+        extra.rename(self.base / "offline")
+        self.assertEqual(store.scan(True)["offline"], 1)
+        self.assertEqual(store.page()["total"], 1)
 
 
 if __name__ == "__main__":

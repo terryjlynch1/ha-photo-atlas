@@ -26,7 +26,9 @@ async def check_endpoints(hass, photo, args):
         return web.Response(content_type="text/html", text="<!doctype html><body></body>")
 
     hass.http.app.router.add_get("/fixture-dashboard", fixture_page)
-    user = await hass.auth.async_create_user("Fixture")
+    owner = await hass.auth.async_create_user("Owner")
+    user = await hass.auth.async_create_user("Member")
+    assert owner.is_admin and not user.is_admin
     refresh = await hass.auth.async_create_refresh_token(user, client_id="http://127.0.0.1/")
     token = hass.auth.async_create_access_token(refresh)
     async with TestClient(TestServer(hass.http.app)) as client:
@@ -46,13 +48,29 @@ async def check_endpoints(hass, photo, args):
             assert (await ws.receive_json())["type"] == "auth_ok"
             await ws.send_json({"id": 1, "type": "photo_atlas/catalogue"})
             result = await ws.receive_json()
-            assert result["success"] and result["result"]["items"] == [photo]
+            assert result["success"] and result["result"]["items"][0]["id"] == photo["id"]
+            assert "folder_labels" not in result["result"]["items"][0]
+            playback = result["result"]["playback"]
             await ws.send_json(
-                {"id": 2, "type": "photo_atlas/hearts", "photo_id": photo["id"], "add": True}
+                {
+                    "id": 3,
+                    "type": "photo_atlas/collection",
+                    "revision": playback["revision"],
+                    "action": "delete",
+                    "key": playback["default"],
+                }
+            )
+            assert not (await ws.receive_json())["success"]
+            await ws.send_json(
+                {"id": 4, "type": "photo_atlas/hearts", "photo_id": photo["id"], "add": True}
             )
             result = await ws.receive_json()
             assert result["success"] and result["result"]["count"] == 1
         if args.browser or args.live_maps:
+            refresh = await hass.auth.async_create_refresh_token(
+                owner, client_id="http://127.0.0.1/"
+            )
+            token = hass.auth.async_create_access_token(refresh)
             # Pass a disposable token via stdin only. Never expose it in command lines or logs.
             proc = await asyncio.create_subprocess_exec(
                 "node", str(ROOT / "tests" / "installed.mjs"), stdin=asyncio.subprocess.PIPE
@@ -87,7 +105,7 @@ async def check(directory, installed, args):
         form = await flow.async_init("photo_atlas", context={"source": "user"})
         assert form["type"] == "form", form["type"]
         result = await flow.async_configure(
-            form["flow_id"], {"frame_folder": "local/Frame", "maps": args.live_maps}
+            form["flow_id"], {"folders": ["local/Frame"], "maps": args.live_maps}
         )
         assert result["type"] == "create_entry", result.get("errors")
         entry = result["result"]
@@ -102,7 +120,7 @@ async def check(directory, installed, args):
         options = hass.config_entries.options
         form = await options.async_init(entry.entry_id)
         result = await options.async_configure(
-            form["flow_id"], {"frame_folder": "local/Frame", "title": "Smoke test"}
+            form["flow_id"], {"folders": ["local/Frame"], "title": "Smoke test"}
         )
         assert result["type"] == "create_entry", result.get("errors")
         await hass.async_block_till_done()

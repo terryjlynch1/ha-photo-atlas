@@ -13,6 +13,7 @@ FILES = (
     "__init__.py",
     "api.py",
     "catalogue.py",
+    "collections.py",
     "config_flow.py",
     "const.py",
     "map_assets.py",

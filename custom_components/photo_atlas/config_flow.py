@@ -1,5 +1,6 @@
 """One household library, editable from Devices & services."""
 
+from collections import deque
 from pathlib import Path
 
 import probatio as schema
@@ -7,21 +8,32 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import DEFAULTS, DOMAIN
-from .media import resolve_sources
+from .const import CHOICES, DEFAULTS, DOMAIN
+from .media import resolve_sources, selected_folders
 
 
 def form_schema(values, choices):
+    chosen = selected_folders(values)
     fields = {
-        schema.Required(
-            "frame_folder", default=values.get("frame_folder", "")
-        ): selector.SelectSelector({"options": choices, "custom_value": True, "mode": "dropdown"}),
-        schema.Optional(
-            "library_folders", default=values.get("library_folders", "")
-        ): selector.TextSelector({"multiline": True}),
+        schema.Required("folders", default=chosen): selector.SelectSelector(
+            {
+                "options": sorted(set(choices) | set(chosen)),
+                "multiple": True,
+                "custom_value": True,
+                "mode": "dropdown",
+            }
+        ),
     }
     for name, default in DEFAULTS.items():
-        if isinstance(default, bool):
+        if name in CHOICES:
+            field = selector.SelectSelector(
+                {
+                    "options": CHOICES[name],
+                    "multiple": isinstance(default, list),
+                    "mode": "dropdown",
+                }
+            )
+        elif isinstance(default, bool):
             field = selector.BooleanSelector()
         elif isinstance(default, int):
             field = selector.NumberSelector(
@@ -33,15 +45,28 @@ def form_schema(values, choices):
     return schema.Schema(fields)
 
 
-def folder_choices(roots):
+def folder_choices(roots, limit=500):
+    """Bound network traversal. Keep manual paths available for very large libraries."""
+    pending = deque((alias, Path(root)) for alias, root in roots.items())
     choices = []
-    for alias, root in roots.items():
+    while pending and len(choices) < limit:
+        label, parent = pending.popleft()
         try:
-            choices.extend(
-                f"{alias}/{item.name}"
-                for item in Path(root).iterdir()
-                if not item.name.startswith(".") and not item.is_symlink() and item.is_dir()
-            )
+            if parent.is_symlink() or parent.is_junction():
+                continue
+            for item in parent.iterdir():
+                if (
+                    item.name.startswith(".")
+                    or item.is_symlink()
+                    or item.is_junction()
+                    or not item.is_dir()
+                ):
+                    continue
+                child = f"{label}/{item.name}"
+                choices.append(child)
+                pending.append((child, item))
+                if len(choices) == limit:
+                    break
         except OSError:
             continue
     return sorted(choices)
@@ -51,7 +76,10 @@ async def configure(flow, step, data, current):
     errors = {}
     roots = flow.hass.config.media_dirs
     if data is not None:
-        values = {"library_folders": "", **data}
+        values = dict(data)
+        previous = current.get("initial_frame", current.get("frame_folder"))
+        if previous is not None:
+            values["initial_frame"] = previous
         values["title"] = values["title"].strip() or DEFAULTS["title"]
         try:
             await flow.hass.async_add_executor_job(resolve_sources, roots, values)

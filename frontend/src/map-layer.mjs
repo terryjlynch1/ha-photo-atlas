@@ -1,4 +1,4 @@
-export function installPhotoMapChoice(map, getHass, toolbar, ready, unavailable) {
+export function installPhotoMapChoice(host, map, getHass, toolbar, ready, unavailable) {
   let cancel;
   map.once('unload', () => cancel?.());
   async function load() {
@@ -25,7 +25,7 @@ export function installPhotoMapChoice(map, getHass, toolbar, ready, unavailable)
       if (!window.WebGL2RenderingContext) throw new Error('WebGL 2 unavailable');
       const renderer = await import('./atlas.mjs');
       if (controller.signal.aborted) return;
-      layer = await renderer.englishLayer(controller.signal, getHass);
+      layer = await renderer.englishLayer(controller.signal, getHass, host._settings);
       if (controller.signal.aborted) return;
       layer.addTo(map);
       Object.assign(layer.getContainer().style, {
@@ -42,12 +42,7 @@ export function installPhotoMapChoice(map, getHass, toolbar, ready, unavailable)
       gl.once('load', () => {
         if (controller.signal.aborted) return;
         clearTimeout(timer);
-        removeControls = renderer.detailControls(
-          gl,
-          toolbar,
-          layer.atlasPlaces,
-          map.zoomControl.getContainer(),
-        );
+        removeControls = renderer.detailControls(gl, toolbar, layer, host);
         ready();
       });
     } catch (error) {

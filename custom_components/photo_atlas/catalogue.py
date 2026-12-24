@@ -14,6 +14,8 @@ from threading import Event
 
 from PIL import Image, ImageOps
 
+from .collections import folder_chain
+
 EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
@@ -137,8 +139,10 @@ class Catalogue:
             current = current.parent
         return resolved
 
-    def source_files(self):
+    def source_files(self, offline=()):
         for namespace, source in self.sources.items():
+            if namespace in offline:
+                continue
             root = source.path
             for directory, folders, files in os.walk(
                 root, followlinks=False, onerror=self._walk_error
@@ -160,10 +164,18 @@ class Catalogue:
                     storage_path = f"{namespace}/{relative}" if namespace else relative
                     yield storage_path, name, source.frame
 
-    def scan(self):
+    def scan(self, allow_partial=False):
         self.progress = 0
-        for source in self.sources.values():
-            source.validate()
+        offline = set()
+        for key, source in self.sources.items():
+            try:
+                source.validate()
+            except OSError:
+                if not allow_partial:
+                    raise
+                offline.add(key)
+        if len(offline) == len(self.sources):
+            raise FileNotFoundError("All media folders are offline")
         seen = set()
         skipped = 0
         changed = 0
@@ -171,7 +183,7 @@ class Catalogue:
             existing = {
                 row[1]: row for row in database.execute("SELECT id,path,version,record FROM photos")
             }
-            for relative, name, frame in self.source_files():
+            for relative, name, frame in self.source_files(offline):
                 self.progress += 1
                 if self.stopped.is_set():
                     raise InterruptedError("Catalogue is shutting down")
@@ -179,7 +191,7 @@ class Catalogue:
                     source = self.safe_source(relative)
                     stat = source.stat()
                     version = hashlib.sha256(
-                        f"{stat.st_mtime_ns}:{stat.st_size}".encode()
+                        f"{stat.st_mtime_ns}:{stat.st_size}:{stat.st_ctime_ns}:{stat.st_ino}".encode()
                     ).hexdigest()[:20]
                     identifier = hashlib.sha256(relative.encode()).hexdigest()[:32]
                     thumbnail = self.thumbnails / f"{identifier}-{version}.jpg"
@@ -222,8 +234,9 @@ class Catalogue:
                     Image.DecompressionBombWarning,
                 ):
                     skipped += 1
-            for folder in self.sources.values():
-                folder.validate()
+            for key, folder in self.sources.items():
+                if key not in offline:
+                    folder.validate()
             if self.stopped.is_set():
                 raise InterruptedError("Catalogue is shutting down")
             for identifier, relative, version, unused in existing.values():
@@ -241,7 +254,7 @@ class Catalogue:
             self._prune_thumbnails()
         except OSError:
             pass  # Committed catalogue remains valid, retry pruning on the next scan.
-        return {**self.page(limit=0), "changed": changed}
+        return {**self.page(limit=0), "changed": changed, "offline": len(offline)}
 
     @staticmethod
     def _walk_error(error):
@@ -272,11 +285,17 @@ class Catalogue:
                 raise ValueError("Catalogue changed; reload the first page")
             total = database.execute("SELECT COUNT(*) FROM photos").fetchone()[0]
             records = database.execute(
-                "SELECT record FROM photos ORDER BY id LIMIT ? OFFSET ?",
+                "SELECT record,path FROM photos ORDER BY id LIMIT ? OFFSET ?",
                 (min(500, max(0, limit)), max(0, offset)),
             )
-            items = [json.loads(row[0]) for row in records]
-            for record in items:
+            items = []
+            for raw, path in records:
+                record = json.loads(raw)
+                chain = list(folder_chain(path, self.sources))
+                record["folders"] = [key for key, _ in chain]
+                record["folder"] = chain[-1][1]
+                record["folder_labels"] = [name for _, name in chain]
+                items.append(record)
                 record["description"] = description_text(record.get("description"))
             return {"revision": current, "total": total, "skipped": skipped, "items": items}
 
@@ -304,7 +323,9 @@ class Catalogue:
         self.sources[row[0].partition("/")[0]].validate()
         original = self.safe_source(row[0])
         stat = original.stat()
-        current = hashlib.sha256(f"{stat.st_mtime_ns}:{stat.st_size}".encode()).hexdigest()[:20]
+        current = hashlib.sha256(
+            f"{stat.st_mtime_ns}:{stat.st_size}:{stat.st_ctime_ns}:{stat.st_ino}".encode()
+        ).hexdigest()[:20]
         if current != version:
             raise FileNotFoundError("Stale photo")
         return original

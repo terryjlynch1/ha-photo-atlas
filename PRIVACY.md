@@ -6,7 +6,7 @@ Every signed-in Home Assistant user can access the same catalogue, original pict
 
 Before testing, choose a dedicated media folder with non-sensitive pictures. The public issue tracker is visible to everyone. Share only synthetic examples and remove all location and household details.
 
-Library-only folders are excluded from the rotating slideshow. A viewer can still reach them by opening Photos. Turning off maps leaves geotags available to authenticated users and to the local country lookup. Remove sensitive metadata from **copies** before adding them if that matters to your household.
+Administrators manage playback collections. All users can see their names and membership, filenames and containing folder names. A viewer can still reach them by opening Photos. Turning off maps leaves geotags available to authenticated users and to the local country lookup. Remove sensitive metadata from **copies** before adding them if that matters to your household.
 
 ## What stays where
 
@@ -16,7 +16,8 @@ Library-only folders are excluded from the rotating slideshow. A viewer can stil
 | Home Assistant config entry | Media aliases and relative folders, title and preferences. |
 | `.storage/photo_atlas/<scope>/` | SQLite catalogue, relative paths, filenames, descriptions, capture times, dimensions, GPS and generated JPEG thumbnails. A different folder selection gets a different scope. |
 | `.storage/photo_atlas/hearts.sqlite` | Shared counters keyed by a path-derived ID. Renaming or moving a file may change its ID. Reusing a path may reuse its counter. |
-| Browser | In-memory catalogue and images, per-user frame preference in `photo-atlas:auto:<user ID>`, the tab’s `photo-atlas-view` selection, map preferences in `photo-atlas-detail`, and photo IDs in panel URLs and history. |
+| `.storage/photo_atlas/collections.sqlite` | Collection names, opaque folder or photo identifiers, file versions and household selection. |
+| Browser | In-memory catalogue and images, per-user collection ID in `photo-atlas:collection:<user ID>`, frame preference in `photo-atlas:auto:<user ID>`, the tab’s `photo-atlas-view` selection, per-user display and map preferences in `photo-atlas:display:<user ID>`, and photo IDs in panel URLs and history. |
 
 Treat backups containing configuration and caches as private. Check your backup coverage for the original media separately. When a source is offline the previous catalogue can remain visible. A successful scan prunes stale thumbnails in the active scope. Previous scopes and counters can remain on disk.
 
