@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.png binary
+*.zip binary
+custom_components/photo_atlas/frontend/*.js linguist-generated=true
+custom_components/photo_atlas/NOTICE.txt linguist-generated=true

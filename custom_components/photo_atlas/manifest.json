@@ -1,0 +1,14 @@
+{
+  "domain": "photo_atlas",
+  "name": "Photo Atlas",
+  "codeowners": ["@terryjlynch1"],
+  "config_flow": true,
+  "dependencies": ["frontend", "http", "media_source", "panel_custom", "websocket_api"],
+  "documentation": "https://github.com/terryjlynch1/ha-photo-atlas",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "issue_tracker": "https://github.com/terryjlynch1/ha-photo-atlas/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

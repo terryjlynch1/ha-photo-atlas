@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <linearGradient id="dusk" x2="0" y2="1">
+      <stop stop-color="#44347c"/><stop offset=".62" stop-color="#a16893"/><stop offset="1" stop-color="#ffc790"/>
+    </linearGradient>
+    <clipPath id="edge"><rect x="10" y="10" width="236" height="236" rx="56"/></clipPath>
+  </defs>
+  <g clip-path="url(#edge)">
+    <path fill="url(#dusk)" d="M0 0h256v256H0z"/>
+    <circle cx="172" cy="94" r="38" fill="#ffdd91"/>
+    <path fill="#c7b8e6" d="M-10 183 84 77l44 54 16-16 110 111v50H0z"/>
+    <path fill="#fff7e6" d="m48 118 36-41 28 34-27-10-9 14-7-9z"/>
+    <path fill="#65539b" d="m-12 138 126 43 84-56 60 47v98H0z"/>
+    <path fill="#27224d" d="M0 149q80 7 256 85v30H0z"/>
+    <path fill="#302756" d="M256 149Q166 181 76 256h180z"/>
+    <path fill="#ffcb89" d="M125 174q-23 8 8 15 50 11-9 30-23 7-3 29H81q-8-26 30-38 55-15 19-19-35-10-5-17Z"/>
+  </g>
+</svg>

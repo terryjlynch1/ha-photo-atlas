@@ -1,0 +1,60 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Photo Atlas",
+        "description": "Select an existing media folder or enter a nested path such as local/Frames. Available roots include {roots}. All signed-in users can see the catalogue and locations. Originals are read only.",
+        "data": {
+          "frame_folder": "Frame and library folder",
+          "library_folders": "Extra library folders, one per line",
+          "title": "Album title",
+          "maps": "Enable online maps",
+          "trip_days": "Gap between trips in days",
+          "scan_minutes": "Scan interval in minutes",
+          "idle_seconds": "Dashboard idle time in seconds",
+          "slide_seconds": "Seconds per slide",
+          "gallery_seconds": "Seconds before returning to the slideshow",
+          "shuffle": "Shuffle slides",
+          "show_clock": "Show time and date",
+          "landscape_cover": "Fill the screen with landscape photos"
+        },
+        "data_description": {
+          "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local.",
+          "library_folders": "Use separate folders such as local/Albums. These photos never appear on the frame."
+        }
+      }
+    },
+    "error": {
+      "invalid_folder": "Choose existing, distinct media subfolders. Nested selections, hidden directories and links are not supported."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Photo Atlas",
+        "description": "Select an existing media folder or enter a nested path such as local/Frames. Available roots include {roots}. All signed-in users can see the catalogue and locations. Originals are read only.",
+        "data": {
+          "frame_folder": "Frame and library folder",
+          "library_folders": "Extra library folders, one per line",
+          "title": "Album title",
+          "maps": "Enable online maps",
+          "trip_days": "Gap between trips in days",
+          "scan_minutes": "Scan interval in minutes",
+          "idle_seconds": "Dashboard idle time in seconds",
+          "slide_seconds": "Seconds per slide",
+          "gallery_seconds": "Seconds before returning to the slideshow",
+          "shuffle": "Shuffle slides",
+          "show_clock": "Show time and date",
+          "landscape_cover": "Fill the screen with landscape photos"
+        },
+        "data_description": {
+          "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local.",
+          "library_folders": "Use separate folders such as local/Albums. These photos never appear on the frame."
+        }
+      }
+    },
+    "error": {
+      "invalid_folder": "Choose existing, distinct media subfolders. Nested selections, hidden directories and links are not supported."
+    }
+  }
+}

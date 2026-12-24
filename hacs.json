@@ -1,0 +1,7 @@
+{
+  "name": "Photo Atlas",
+  "homeassistant": "2026.11.0",
+  "zip_release": true,
+  "filename": "photo_atlas.zip",
+  "hide_default_branch": true
+}
