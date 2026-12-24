@@ -26,6 +26,7 @@ test('two displays follow shared edits independently without changing the galler
 test('folder and all modes grow, individual choices exclude replacements and missing selections stop', () => {
   const next = { ...a, id: 'c' };
   const items = [{ ...a, version: '2' }, b, next];
+  assert.deepEqual(choosePhotos(items, undefined, ''), []);
   assert.equal(choosePhotos(items, state, 'trips').length, 2);
   assert.equal(choosePhotos(items, state, 'everything').length, 3);
   for (const id of [null, 'deleted', '', 'family']) assert.deepEqual(choosePhotos(items, state, id), []);

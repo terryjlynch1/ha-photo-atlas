@@ -8,7 +8,7 @@ export function selection(hass) {
   }
 }
 export function choosePhotos(items, state, choice) {
-  if (!state) return items.filter((p) => p.frame); // Legacy preview and development fixtures.
+  if (!state) return [];
   if (choice === null) return [];
   const row = state.lists.find((c) => c.id === (choice || state.default));
   if (!row) return [];

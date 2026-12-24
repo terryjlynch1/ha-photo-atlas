@@ -276,9 +276,7 @@ export function mountFrame(host, { signal }) {
       if (!photos.length) {
         notice.textContent = result.scanning
           ? 'Indexing photos…'
-          : result.playback
-            ? 'Playback paused. Collection empty or unavailable. Choose a collection on the dashboard card.'
-            : 'No photos in the frame folder';
+          : 'Playback paused. Collection empty or unavailable. Choose a collection on the dashboard card.';
         clearSlide();
         delay = 15000;
         return;

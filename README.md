@@ -2,7 +2,7 @@
 
 Browse a local photo collection from **Photos** in your sidebar. Turn a dashboard tablet into a digital picture frame, press and hold a favourite image to see its details, then jump to the day it was taken. Your existing Home Assistant dashboard stays in place.
 
-**0.1.0 · Technical preview** · [Release downloads](https://github.com/terryjlynch1/ha-photo-atlas/releases) · [Report a problem](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose)
+**0.2.0 · Release candidate branch** · [Release downloads](https://github.com/terryjlynch1/ha-photo-atlas/releases) · [Report a problem](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose)
 
 The 0.1.0 download uses a frame folder and optional extra gallery folders. The following setup describes the development version. [Read the 0.1.0 installation guide](https://github.com/terryjlynch1/ha-photo-atlas/blob/0.1.0/README.md) for the preview. See the [roadmap](ROADMAP.md).
 

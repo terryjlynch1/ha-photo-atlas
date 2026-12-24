@@ -122,7 +122,7 @@ class AtlasCard extends HTMLElement {
         .then((settings) => {
           if (!signal.aborted) {
             this.playback = settings.playback;
-            this.checkbox.disabled = false;
+            this.checkbox.disabled = !settings.playback;
             this.delay = settings.idle_seconds * 1000;
             this.sync();
           }
@@ -131,7 +131,10 @@ class AtlasCard extends HTMLElement {
           if (!signal.aborted) this.status.textContent = 'Photo Atlas unavailable. Reload this page.';
         });
     listen(window, 'photo-atlas-collections', refresh);
-    listen(this.picker, 'focus', refresh);
+    listen(window, 'photo-atlas-closed', refresh);
+    listen(window, 'focus', (event) => {
+      if (event.target === window) refresh();
+    });
     refresh();
   }
 

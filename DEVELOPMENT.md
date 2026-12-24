@@ -72,7 +72,7 @@ For an optional **online check**, run `.venv/bin/python scripts/smoke_install.py
 
 ## Automated OS installation check
 
-The [HAOS workflow](.github/workflows/haos.yml) runs on release branches or manual dispatch. It boots a disposable, checksum-verified x86-64 Home Assistant OS disk in QEMU with KVM. Only loopback can reach the forwarded port. The workflow installs the packaged files and a synthetic photo, starts the config flow, checks thumbnail creation and frontend modules, then removes the entry. It discards the runner and VM after the job. Never aim this fixture at an existing installation.
+The [HAOS workflow](.github/workflows/haos.yml) runs on release branches or manual dispatch. It boots a disposable, checksum-verified x86-64 Home Assistant OS disk in QEMU with KVM. The guest agent runs the installation probe inside Core using loopback. No guest port is forwarded. The workflow installs the packaged files and a synthetic photo, starts the config flow, checks thumbnail creation and frontend modules, then removes the entry. It discards the runner and VM after the job. Never aim this fixture at an existing installation.
 
 For a technical preview, mark the release as a pre-release and publish manual ZIP instructions. Check the exact version, digest and contents of both downloaded assets. Only advertise a custom repository install after a clean install succeeds. Save an ordinary release and catalogue submission for the final phase.
 
@@ -83,6 +83,10 @@ For a technical preview, mark the release as a pre-release and publish manual ZI
 3. Place the card on one view only. Test opted-in and opted-out browsers, edits, a long press, a held touch, a pinch, two-finger release, automatic return, swipe, Back and a full day of idle playback. Try a narrow phone, a tablet and a desktop.
 4. Check map traffic with maps off. With permission, enable maps using only fictional locations. Verify live basemap labels and attribution, photo pin, cluster selection, playback, offline recovery and disabled maps after reload.
 5. Test upgrade and rollback. Confirm original media stays untouched and the integration does not change existing dashboards or other integrations. Record Core, OS, browser and device versions in the handover.
+
+## Exercise the upgrade
+
+Build the current ZIP, download the official [0.1.0 preview ZIP](https://github.com/terryjlynch1/ha-photo-atlas/releases/download/0.1.0/photo_atlas.zip) separately, then run `python scripts/check_upgrade.py /path/to/preview/photo_atlas.zip` in a test environment. The script checks the preview digest, creates two synthetic media folders and starts four separate Core processes in one disposable configuration. It verifies settings, playback, hearts and original bytes through upgrade, restart and rollback.
 
 ## Prepare a public release
 

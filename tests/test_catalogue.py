@@ -62,6 +62,22 @@ class CatalogueTests(unittest.TestCase):
         Image.new("RGB", (800, 600), "coral").save(path, exif=exif)
         return path
 
+    def test_replacement_with_preserved_modification_time_is_not_selected(self):
+        import os
+
+        path = self.photo()
+        info = path.stat()
+        self.store.scan()
+        original = self.store.page()["items"][0]
+        replacement = path.with_suffix(".tmp")
+        replacement.write_bytes(path.read_bytes())
+        os.utime(replacement, ns=(info.st_atime_ns, info.st_mtime_ns))
+        replacement.replace(path)
+        with self.assertRaises(FileNotFoundError):
+            self.store.original(original["id"], original["version"])
+        self.store.scan()
+        self.assertNotEqual(original["version"], self.store.page()["items"][0]["version"])
+
     def test_metadata_thumbnail_and_original_preserved(self):
         path = self.photo()
         original = hashlib.sha256(path.read_bytes()).hexdigest()

@@ -108,10 +108,27 @@ try {
   await page.mouse.dblclick(640, 400);
   await dialog.waitFor({ state: 'detached' });
   await page.locator('input[type=checkbox]').uncheck();
+  const picker = page.getByLabel('Frame collection');
+  await picker.selectOption('highlands');
+  const other = await browser.newPage();
+  await other.goto(url + '/dashboard');
+  await other.getByLabel('Frame collection').waitFor();
+  assert.equal(await other.getByLabel('Frame collection').inputValue(), '');
+  await other.close();
+  await page.reload();
+  await picker.waitFor();
+  assert.equal(await picker.inputValue(), 'highlands');
+  await page.getByText('Start frame').click();
+  await dialog
+    .locator('.frame .caption span')
+    .filter({ hasText: /Highlands/ })
+    .waitFor();
+  await page.keyboard.press('Escape');
+  await picker.selectOption('');
   await page.goto(url + '/photo-atlas?empty');
   await panel.locator('.empty').waitFor();
   await panel.locator('[data-action="frame"]').click();
-  await dialog.getByText('No photos in the frame folder').waitFor();
+  await dialog.getByText(/Playback paused/).waitFor();
   await page.keyboard.press('Escape');
   await dialog.waitFor({ state: 'detached' });
   await page.goto(url + '/photo-atlas');
