@@ -22,7 +22,7 @@ async def map_asset(session, path):
             f"https://tiles.openfreemap.org/{path}",
             allow_redirects=False,
             headers={
-                "User-Agent": "PhotoAtlas/0.1 (+https://github.com/terryjlynch1/ha-photo-atlas)"
+                "User-Agent": "PhotoAtlas/0.2 (+https://github.com/terryjlynch1/ha-photo-atlas)"
             },
             timeout=aiohttp.ClientTimeout(total=10),
         ) as response:

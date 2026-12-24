@@ -73,6 +73,8 @@ try {
     .locator('.slide')
     .evaluate(async (el) => await Promise.all(el.getAnimations().map((a) => a.finished)));
   await page.screenshot({ path: 'test-results/frame.png' });
+  const heap = await page.evaluate(() => performance.memory?.usedJSHeapSize);
+  if (heap) console.log('Synthetic dashboard frame JS heap bytes', heap);
   await page.mouse.move(600, 400);
   await page.mouse.down();
   await page.waitForTimeout(1050);

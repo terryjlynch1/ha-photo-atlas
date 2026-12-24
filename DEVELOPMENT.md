@@ -32,7 +32,7 @@ npm run test:browser
 npm audit --audit-level=high
 ```
 
-Use `npx playwright install --with-deps chromium --only-shell` on a Linux runner lacking browser libraries. Browser tests launch their own server, block external requests and save screenshots in ignored `test-results/`. The simulated offline case logs a 503. Review the rendered pictures before copying selected synthetic screenshots into `docs/`. Regenerate the icon with `node scripts/icon.cjs` after editing `docs/icon.svg`.
+Use `npx playwright install --with-deps chromium --only-shell` on a Linux runner lacking browser libraries. Browser tests launch their own server, block external requests and save screenshots in ignored `test-results/`. The simulated offline case logs a 503. Pushes to release/candidate-* branches also call the public OpenFreeMap service via an isolated Core instance using a synthetic London photo to test both maps and their credits. Review the rendered pictures before copying selected synthetic screenshots into `docs/`. Regenerate the icon with `node scripts/icon.cjs` after editing `docs/icon.svg`.
 
 ## Build the installation ZIP
 
