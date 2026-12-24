@@ -1,5 +1,5 @@
-import { DomEvent } from 'leaflet';
-import { mdiCogOutline, mdiSwapHorizontal } from '@mdi/js';
+import { displayDialog } from './display.mjs';
+import { scheme, categoriesFor, labelGroup, paints } from './map-style.mjs';
 import { maplibreGL } from '@maplibre/maplibre-gl-leaflet';
 import { addProtocol } from 'maplibre-gl';
 
@@ -158,7 +158,7 @@ const stationFilter = [
   ['all', ['==', ['get', 'class'], 'railway'], ['==', ['get', 'subclass'], 'station']],
 ];
 
-export async function englishLayer(signal, getHass) {
+export async function englishLayer(signal, getHass, settings) {
   currentHass = getHass();
   const response = await fetchAsset('styles/liberty', signal);
   const style = await response.json();
@@ -222,18 +222,19 @@ export async function englishLayer(signal, getHass) {
   const places = style.layers
     .filter((l) => l.id.startsWith('poi_r'))
     .map(({ id, filter }) => ({ id, filter }));
-  const initial = readSettings();
-  configure(
-    places,
-    initial,
-    (id, filter) => {
-      style.layers.find((l) => l.id === id).filter = filter;
+  const base = structuredClone(style.layers);
+  const index = new Map(style.layers.map((layer) => [layer.id, layer]));
+  applyStyle(base, places, settings, getHass().themes?.darkMode, {
+    filter: (id, value) => {
+      index.get(id).filter = value;
     },
-    (id, visibility) => {
-      const item = style.layers.find((l) => l.id === id);
-      if (item) (item.layout ??= {}).visibility = visibility;
+    visibility: (id, value) => {
+      (index.get(id).layout ??= {}).visibility = value;
     },
-  );
+    paint: (id, key, value) => {
+      if (value !== null) (index.get(id).paint ??= {})[key] = value;
+    },
+  });
   const layer = maplibreGL({
     style,
     interactive: false,
@@ -250,6 +251,7 @@ export async function englishLayer(signal, getHass) {
     },
   });
   layer.atlasPlaces = places;
+  layer.atlasBase = base;
   return layer;
 }
 
@@ -280,167 +282,55 @@ const categories = {
   'House numbers': '',
   'One-way arrows': '',
 };
-const storageKey = 'photo-atlas-detail';
-function preferences(raw) {
-  try {
-    const { full, selected } = JSON.parse(raw);
-    return {
-      full: full === true,
-      selected: Array.isArray(selected) ? selected.filter((k) => Object.hasOwn(categories, k)) : [],
-    };
-  } catch {
-    return { full: false, selected: [] };
-  }
-}
 
-function readSettings() {
-  try {
-    return preferences(localStorage.getItem(storageKey));
-  } catch {
-    return preferences(null);
+function applyStyle(base, places, settings, dark, update) {
+  const selected = categoriesFor(settings);
+  const colour = scheme(settings, dark);
+  for (const layer of base) {
+    const group = labelGroup(layer.id);
+    if (group) update.visibility(layer.id, selected.includes(group) ? 'visible' : 'none');
+    for (const [key, value] of Object.entries(paints(layer, colour))) update.paint(layer.id, key, value);
   }
-}
-
-function configure(places, { full, selected }, setFilter, setVisibility) {
-  const extras = {
-    ferry: 'Ferries & terminals',
-    aerialway: 'Cable cars & ski lifts',
-    house_numbers: 'House numbers',
-    road_one_way_arrow: 'One-way arrows',
-    road_one_way_arrow_opposite: 'One-way arrows',
-  };
   const types = [
-    'attraction',
-    'museum',
-    'monument',
-    'castle',
-    'viewpoint',
-    'art_gallery',
-    ...selected.flatMap((k) => categories[k].split(' ').filter(Boolean)),
+    ...(selected.includes('Landmarks')
+      ? ['attraction', 'museum', 'monument', 'castle', 'viewpoint', 'art_gallery']
+      : []),
+    ...selected.flatMap((k) => (categories[k] || '').split(' ').filter(Boolean)),
   ];
   const matches = (field) => ['in', ['get', field], ['literal', types]];
   for (const layer of places) {
     const filter = ['all', layer.filter, ['!=', ['get', 'class'], 'airport'], ['!', stationFilter]];
-    if (!full) filter.push(['any', matches('class'), matches('subclass')]);
-    setFilter(layer.id, filter);
-  }
-  for (const [id, name] of Object.entries(extras)) {
-    setVisibility(id, full || selected.includes(name) ? 'visible' : 'none');
+    if (settings.map_preset !== 'Full' && types.length)
+      filter.push(['any', matches('class'), matches('subclass')]);
+    update.visibility(layer.id, types.length ? 'visible' : 'none');
+    update.filter(layer.id, filter);
   }
 }
 
-export function detailControls(gl, toolbar, places, zoom) {
+export function detailControls(gl, toolbar, layer, host) {
   const toggle = document.createElement('button');
   toggle.type = 'button';
   toggle.className = 'map-choice';
-  // Fixed columns keep the arrows and adjacent controls still when the weight swaps.
-  toggle.style.cssText =
-    'display:inline-grid;grid-template-columns:50px 20px 26px;align-items:center;justify-items:center;gap:3px;white-space:nowrap;box-sizing:border-box;width:118px;min-width:118px;padding:0 6px;font-size:13px';
-  toggle.style.background = toolbar.classList.contains('map-actions')
-    ? 'var(--cp-panel-strong)'
-    : 'var(--cp-surface)';
-  toggle.style.setProperty('-webkit-tap-highlight-color', 'transparent');
-  toggle.style.appearance = 'none';
-  toggle.innerHTML = `<span>Custom</span><svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="width:20px;height:20px;opacity:.8"><path d="${mdiSwapHorizontal}"/></svg><span>Full</span>`;
-  const labels = toggle.querySelectorAll('span');
-  const settings = document.createElement('button');
-  settings.type = 'button';
-  settings.className = 'atlas-settings';
-  settings.title = 'Choose categories for Custom';
-  settings.setAttribute('aria-label', settings.title);
-  const plus = getComputedStyle(zoom.querySelector('.leaflet-control-zoom-in'));
-  settings.style.cssText = `display:flex;align-items:center;justify-content:center;box-sizing:border-box;
-    padding:0;border:0;border-radius:${plus.borderTopLeftRadius};
-    width:${plus.width};min-width:0;min-height:0;height:${plus.height};cursor:pointer;
-    background:${plus.backgroundColor};color:${plus.color}`;
-  settings.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" style="width:20px;height:20px"><path d="${mdiCogOutline}"/></svg>`;
+  toggle.title = 'Map colours and markings';
+  toggle.onclick = () => displayDialog(host, true);
   toolbar.append(toggle);
-  // Separate Leaflet controls share the same top margin, including in touch mode.
-  const gear = document.createElement('div');
-  gear.className = 'leaflet-control leaflet-bar';
-  DomEvent.disableClickPropagation(gear);
-  DomEvent.disableScrollPropagation(gear);
-  gear.append(settings);
-  zoom.before(gear);
-  const dialog = document.createElement('dialog');
-  dialog.setAttribute('aria-label', 'Atlas map settings');
-  dialog.style.cssText =
-    'pointer-events:auto;width:min(360px,88vw);max-height:80dvh;padding:0;border:0;border-radius:14px;color:var(--cp-text,#303530);background:var(--cp-surface,#fff);box-shadow:0 12px 48px #0004;font:15px/1.4 system-ui;text-align:left;overflow:auto;overscroll-behavior:contain';
-  dialog.innerHTML = `<div style="padding:18px 20px 10px"><strong style="font-size:19px">Atlas · Custom</strong>
-    <div style="margin-top:6px;font-size:13px">Streets, paths, landmarks, stations and airports are always shown where available. Choose extra categories below.</div></div>
-    <div class="atlas-options" style="padding:0 20px"></div>
-    <div style="position:sticky;bottom:0;display:flex;justify-content:space-between;padding:10px 14px;background:inherit;border-top:1px solid #8884">
-    <button type="button">Clear extras</button><button type="button" style="background:var(--cp-accent,#285937);color:var(--cp-accent-fg,white);padding:0 16px;border-radius:8px">Done</button></div>`;
-  const boxes = Object.keys(categories).map((name) => {
-    const row = document.createElement('label');
-    row.style.cssText =
-      'display:flex;flex-direction:row;font:inherit;color:inherit;align-items:center;min-height:44px;gap:12px;border-top:1px solid #8883;cursor:pointer';
-    const box = document.createElement('input');
-    box.type = 'checkbox';
-    box.value = name;
-    box.style.cssText =
-      'width:19px;height:19px;min-height:0;padding:0;margin:0;accent-color:var(--cp-accent,#285937)';
-    row.append(box, name);
-    dialog.querySelector('.atlas-options').append(row);
-    return box;
-  });
-  toolbar.getRootNode().appendChild(dialog);
-  for (const event of ['keydown', 'click', 'pointerdown', 'touchstart', 'change'])
-    dialog.addEventListener(event, (e) => e.stopPropagation());
-  let state;
-  function apply(next) {
-    state = next;
-    const { full, selected } = state;
-    labels.forEach((label, index) => {
-      const active = full === (index === 1);
-      label.style.fontWeight = active ? '600' : '400';
-      label.style.opacity = active ? '1' : '0.6';
-    });
+  function apply() {
+    const settings = host._settings;
+    toggle.textContent = settings.map_preset + ' ▾';
     toggle.setAttribute(
       'aria-label',
-      (full ? 'Full' : 'Custom') + ' detail. Atlas · Switch to ' + (full ? 'Custom' : 'Full'),
+      'Map preferences · ' + settings.map_colour + ' · ' + settings.map_preset,
     );
-    boxes.forEach((box) => (box.checked = selected.includes(box.value)));
-    configure(
-      places,
-      state,
-      (id, filter) => gl.setFilter(id, filter),
-      (id, value) => {
-        if (gl.getLayer(id)) gl.setLayoutProperty(id, 'visibility', value);
-      },
-    );
+    applyStyle(layer.atlasBase, layer.atlasPlaces, settings, host.hass.themes?.darkMode, {
+      filter: (id, value) => gl.setFilter(id, value),
+      visibility: (id, value) => gl.setLayoutProperty(id, 'visibility', value),
+      paint: (id, key, value) => gl.setPaintProperty(id, key, value),
+    });
   }
-  function save(next) {
-    const value = JSON.stringify(next);
-    try {
-      localStorage.setItem(storageKey, value);
-    } catch {}
-    window.dispatchEvent(new CustomEvent(storageKey, { detail: value }));
-  }
-  toggle.onclick = () => save({ ...state, full: !state.full });
-  settings.onclick = () => {
-    dialog.showModal();
-    dialog.scrollTop = 0;
-  };
-  const [clear, done] = dialog.querySelectorAll('button');
-  clear.onclick = () => boxes.forEach((box) => (box.checked = false));
-  done.onclick = () => {
-    save({ full: false, selected: boxes.filter((box) => box.checked).map((box) => box.value) });
-    dialog.close();
-  };
-  const changed = (e) => apply(preferences(e.detail));
-  const stored = (e) => {
-    if (e.key === storageKey) apply(preferences(e.newValue));
-  };
-  window.addEventListener(storageKey, changed);
-  window.addEventListener('storage', stored);
-  apply(readSettings());
+  host.addEventListener('atlas-theme', apply);
+  apply();
   return () => {
-    window.removeEventListener(storageKey, changed);
-    window.removeEventListener('storage', stored);
+    host.removeEventListener('atlas-theme', apply);
     toggle.remove();
-    DomEvent.off(gear);
-    gear.remove();
-    dialog.remove();
   };
 }

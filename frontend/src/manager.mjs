@@ -131,6 +131,8 @@ export function manageCollections(host) {
   get('.save').onclick = () => save('save');
   get('.delete').onclick = () => save('delete');
   get('header button').onclick = () => dialog.close();
+  for (const type of ['input', 'keydown', 'click'])
+    dialog.addEventListener(type, (event) => event.stopPropagation());
   dialog.onclose = () => dialog.remove();
   host.shadowRoot.append(dialog);
   dialog.showModal();

@@ -1,3 +1,4 @@
+import { caption, displaySettings } from './display.mjs';
 import { selection, preferenceKey, choosePhotos } from './collections.mjs';
 import { loadCatalogue } from './model.mjs';
 import { localeFor, photoDate, timeOptions, fetchOriginal, openAlbum } from './common.mjs';
@@ -207,8 +208,8 @@ export function mountFrame(host, { signal }) {
       index = position;
       zoom = Panzoom(img, { noBind: true, maxScale: 4, minScale: 1, cursor: 'default', contain: 'outside' });
       notice.textContent = '';
-      get('.caption span').textContent = photo.description || '';
-      get('.caption small').textContent = photoDate(photo.taken, host.hass);
+      get('.caption span').textContent = settings().frame_caption ? caption(photo, settings()) : '';
+      get('.caption small').textContent = settings().frame_date ? photoDate(photo.taken, host.hass) : '';
       get('.clock').hidden = !settings().show_clock;
       controls(false);
       schedule();
@@ -257,7 +258,12 @@ export function mountFrame(host, { signal }) {
         playlist.length &&
         host._settings.shuffle === result.settings.shuffle &&
         host._settings.slide_seconds === result.settings.slide_seconds;
-      host._settings = result.settings;
+      host._baseSettings = result.settings;
+      host._settings = displaySettings(result.settings, host.hass);
+      if (current) {
+        get('.caption span').textContent = settings().frame_caption ? caption(current, settings()) : '';
+        get('.caption small').textContent = settings().frame_date ? photoDate(current.taken, host.hass) : '';
+      }
       get('.clock').hidden = !settings().show_clock;
       if (unchanged) {
         if (current && notice.textContent.startsWith('Library unavailable')) notice.textContent = '';

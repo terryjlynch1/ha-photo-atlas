@@ -50,6 +50,15 @@ Folder selections grow with each scan. Individual selections refer to the indexe
 
 Use **Frame** on the dashboard card to follow the household or select a collection for the current user in this browser. The same choice applies to automatic and manual playback, including the Photos sidebar. Active frames check for collection edits every 30 seconds. Refresh the dashboard to see new names.
 
+## Personalise captions, details and maps
+
+An administrator sets household defaults in **Configure**. In **Photos**, open the gear beside search to adjust this browser for your signed-in account. **Use household defaults** clears your display overrides. The map button also opens map-only preferences. Resetting there keeps your photo settings.
+
+- **Captions** use the image’s EXIF ImageDescription. Switch the gallery caption, frame description, capture date and clock independently. Missing descriptions stay blank unless you choose the country derived locally from GPS, the containing folder name or the filename.
+- **Photo details** start with description, date, time, exposure settings and a map shortcut when maps are enabled and the image has coordinates. Choose extra metadata such as filename, camera make or model, lens and focal length. Missing fields stay hidden.
+- **Colour** starts at Classic. Choose Light, Dark, Muted or Automatic to follow Home Assistant’s theme.
+- **Markings** start at Standard. Minimal keeps town names, Full includes all supported categories and Custom lets you pick individual markings. Your custom choices persist across preset changes. Changing colours or markings leaves photo markers and trip lines alone.
+
 ## Put the frame on a dashboard
 
 Add the **Photo Atlas** card to each chosen dashboard view. You can also add a manual card with [this YAML](examples/dashboard-card.yaml).

@@ -129,6 +129,15 @@ try {
   await panel.locator('[data-mode="map"]').tap();
   await panel.locator('.map-choice').waitFor();
   await panel.locator('.map-choice').tap();
+  const prefs = panel.locator('dialog.preferences');
+  await prefs.locator('[name=map_colour]').selectOption('Dark');
+  await prefs.locator('[name=map_preset]').selectOption('Custom');
+  await prefs.locator('summary').click();
+  await prefs.getByLabel('Cafés').check();
+  await prefs.locator('.save').click();
+  await panel.getByRole('button', { name: 'Map preferences · Dark · Custom' }).click();
+  await prefs.locator('.reset').click();
+  await panel.getByRole('button', { name: 'Map preferences · Classic · Standard' }).waitFor();
   await panel.locator('[name="trip"]').selectOption({ index: 1 });
   await panel.locator('[data-action="itinerary-toggle"]').tap();
   await panel.locator('[data-action="itinerary-play"]').tap();

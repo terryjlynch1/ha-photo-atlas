@@ -1219,3 +1219,29 @@ label select {
 .preferences [role='status'] {
   color: var(--cp-danger);
 }
+.preferences summary {
+  cursor: pointer;
+  padding: 12px 0;
+  color: var(--cp-accent);
+  font-weight: 600;
+}
+.preferences details[open] {
+  border-top: 1px solid var(--cp-border);
+  border-bottom: 1px solid var(--cp-border);
+}
+.preferences details label {
+  margin: 0;
+}
+.preferences .fields label select {
+  max-width: 56%;
+}
+@container (max-width:450px) {
+  .search-row {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .search-row [data-action='collections'] {
+    padding-inline: 6px;
+    font-size: 12px;
+  }
+}

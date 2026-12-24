@@ -6,6 +6,8 @@
 
 - Add shared administrator-managed collections, bulk and individual selection, a household default and per-user browser choices.
 
+- Choose captions, missing-description fallback, viewer fields, five map colour modes and four marking presets. Store per-browser display overrides by user.
+
 ## 0.1.0 · Technical preview
 
 - Added one configurable Home Assistant integration with a Photos sidebar panel and a dashboard card.

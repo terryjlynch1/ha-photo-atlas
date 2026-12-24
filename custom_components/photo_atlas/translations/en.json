@@ -14,13 +14,22 @@
           "slide_seconds": "Seconds per slide",
           "gallery_seconds": "Seconds before returning to the slideshow",
           "shuffle": "Shuffle slides",
-          "show_clock": "Show time and date",
-          "landscape_cover": "Fill the screen with landscape photos"
+          "show_clock": "Show the current clock and date on the frame",
+          "landscape_cover": "Fill the screen with landscape photos",
+          "frame_caption": "Show description on the frame",
+          "frame_date": "Show capture date on the frame",
+          "grid_caption": "Show gallery captions",
+          "caption_fallback": "When a description is missing",
+          "detail_fields": "Photo details",
+          "map_colour": "Map colour scheme",
+          "map_preset": "Map markings",
+          "map_categories": "Custom map markings"
         },
         "data_description": {
           "folders": "Select local folders or mounted network shares. You can also enter a media alias and path such as local/Pictures/Holidays. Choose a parent or its subfolders, never both.",
           "trip_days": "Five days means 120 hours between consecutive photos. Photos without a capture time appear under Undated.",
-          "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local."
+          "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local.",
+          "map_categories": "Used with Custom. Select individual labels and places here. Browser overrides can be reset in Photos."
         }
       }
     },
@@ -43,13 +52,22 @@
           "slide_seconds": "Seconds per slide",
           "gallery_seconds": "Seconds before returning to the slideshow",
           "shuffle": "Shuffle slides",
-          "show_clock": "Show time and date",
-          "landscape_cover": "Fill the screen with landscape photos"
+          "show_clock": "Show the current clock and date on the frame",
+          "landscape_cover": "Fill the screen with landscape photos",
+          "frame_caption": "Show description on the frame",
+          "frame_date": "Show capture date on the frame",
+          "grid_caption": "Show gallery captions",
+          "caption_fallback": "When a description is missing",
+          "detail_fields": "Photo details",
+          "map_colour": "Map colour scheme",
+          "map_preset": "Map markings",
+          "map_categories": "Custom map markings"
         },
         "data_description": {
           "folders": "Select local folders or mounted network shares. You can also enter a media alias and path such as local/Pictures/Holidays. Choose a parent or its subfolders, never both.",
           "trip_days": "Five days means 120 hours between consecutive photos. Photos without a capture time appear under Undated.",
-          "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local."
+          "maps": "Home Assistant will request map areas from OpenFreeMap. That service can see the server’s IP address and requested areas. Photos and captions stay local.",
+          "map_categories": "Used with Custom. Select individual labels and places here. Browser overrides can be reset in Photos."
         }
       }
     },

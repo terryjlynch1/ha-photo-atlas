@@ -8,7 +8,7 @@ from homeassistant import config_entries
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 
-from .const import DEFAULTS, DOMAIN
+from .const import CHOICES, DEFAULTS, DOMAIN
 from .media import resolve_sources, selected_folders
 
 
@@ -25,7 +25,15 @@ def form_schema(values, choices):
         ),
     }
     for name, default in DEFAULTS.items():
-        if isinstance(default, bool):
+        if name in CHOICES:
+            field = selector.SelectSelector(
+                {
+                    "options": CHOICES[name],
+                    "multiple": isinstance(default, list),
+                    "mode": "dropdown",
+                }
+            )
+        elif isinstance(default, bool):
             field = selector.BooleanSelector()
         elif isinstance(default, int):
             field = selector.NumberSelector(

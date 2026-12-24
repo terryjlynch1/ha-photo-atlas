@@ -17,7 +17,7 @@ Administrators manage playback collections. All users can see their names and me
 | `.storage/photo_atlas/<scope>/` | SQLite catalogue, relative paths, filenames, descriptions, capture times, dimensions, GPS and generated JPEG thumbnails. A different folder selection gets a different scope. |
 | `.storage/photo_atlas/hearts.sqlite` | Shared counters keyed by a path-derived ID. Renaming or moving a file may change its ID. Reusing a path may reuse its counter. |
 | `.storage/photo_atlas/collections.sqlite` | Collection names, opaque folder or photo identifiers, file versions and household selection. |
-| Browser | In-memory catalogue and images, per-user collection ID in `photo-atlas:collection:<user ID>`, frame preference in `photo-atlas:auto:<user ID>`, the tab’s `photo-atlas-view` selection, map preferences in `photo-atlas-detail`, and photo IDs in panel URLs and history. |
+| Browser | In-memory catalogue and images, per-user collection ID in `photo-atlas:collection:<user ID>`, frame preference in `photo-atlas:auto:<user ID>`, the tab’s `photo-atlas-view` selection, per-user display and map preferences in `photo-atlas:display:<user ID>`, and photo IDs in panel URLs and history. |
 
 Treat backups containing configuration and caches as private. Check your backup coverage for the original media separately. When a source is offline the previous catalogue can remain visible. A successful scan prunes stale thumbnails in the active scope. Previous scopes and counters can remain on disk.
 
