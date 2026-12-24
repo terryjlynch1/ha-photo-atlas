@@ -4,6 +4,8 @@
 
 Every signed-in Home Assistant user can access the same catalogue, original pictures, thumbnails, captions, filenames, GPS coordinates and shared hearts. Hiding a card or sidebar item does not restrict access. Anyone standing near a running frame can see its slides and interact with the signed-in display. Use dedicated folders containing material appropriate for that audience. Only administrators can configure the integration or trigger an immediate server scan.
 
+Before testing, choose a dedicated media folder with non-sensitive pictures. The public issue tracker is visible to everyone. Share only synthetic examples and remove all location and household details.
+
 Library-only folders are excluded from the rotating slideshow. A viewer can still reach them by opening Photos. Turning off maps leaves geotags available to authenticated users and to the local country lookup. Remove sensitive metadata from **copies** before adding them if that matters to your household.
 
 ## What stays where

@@ -5,6 +5,7 @@ import json
 import secrets
 import socket
 import time
+from http.client import HTTPException
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import urlencode
@@ -66,10 +67,15 @@ def wait_for_core():
                 s["step"] == "user" and not s["done"] for s in steps
             ):
                 return
-        except (URLError, OSError, ValueError):
+        except (URLError, OSError, ValueError, HTTPException):
             pass
         if attempt % 6 == 0:
             print("Waiting for a new Core installation", attempt * 10, "s")
+            if attempt:
+                try:
+                    print(guest("docker ps --format '{{.Names}} {{.Status}}'"))
+                except (RuntimeError, OSError, ValueError) as error:
+                    print(type(error).__name__)
         time.sleep(10)
     raise TimeoutError("Core onboarding unavailable")
 
@@ -83,7 +89,7 @@ def main():
     guest(
         "cd /mnt/data/supervisor; test -d homeassistant; "
         "test ! -e homeassistant/custom_components/photo_atlas; "
-        "tar -xf /dev/disk/by-id/virtio-atlas-fixture; "
+        "tar -xf /dev/vdb; "
         "test -s homeassistant/custom_components/photo_atlas/manifest.json; "
         "docker restart homeassistant"
     )

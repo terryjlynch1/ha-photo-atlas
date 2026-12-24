@@ -4,9 +4,9 @@
 
 The earlier private dashboard used a separately installed [WallPanel](https://github.com/j-a-n/lovelace-wallpanel) screensaver. Its configuration mounted a custom gallery card over the active image using the [WallPanel info box](https://j-a-n.github.io/lovelace-wallpanel/info-box/). That overlay also read private slideshow state. It therefore depended on the specific WallPanel host. The photo catalogue and Photos library existed separately.
 
-The available evidence supports an integration between components. It does not establish a Git fork or a complete authorship history. Photo Atlas adapts the separate catalogue, Photos interface, viewer, map and trip logic. Its own card and dialog implement idle detection and slide playback. This repository does not ship WallPanel’s JavaScript, dashboard configuration or private state hooks.
+The maintainer confirms that the original local project was their own work, developed with AI assistance. Photo Atlas adapts that project's catalogue, Photos interface, viewer, map and trip logic. Its own card and dialog handle idle detection and playback. It does not ship WallPanel’s JavaScript, dashboard configuration or private state hooks.
 
-WallPanel is distributed under GPL-3.0. Credit goes to its contributors for the original screensaver inspiration. Keep upstream code and assets out of the MIT project unless their rights and licence obligations are separately resolved. Before public release the maintainer should confirm permission to redistribute the adapted local sources and all incorporated contributions. The local source history alone could not establish this.
+WallPanel is distributed under GPL-3.0. Credit goes to its contributors for the original screensaver inspiration. Its licence is separate from Photo Atlas and the dependencies below.
 
 ## Included software
 
@@ -14,7 +14,7 @@ The repository’s [MIT licence](LICENSE) covers the original project work. The 
 
 | Use | Projects |
 | --- | --- |
-| Interactive maps | Leaflet, Leaflet.heat, MapLibre GL JS, MapLibre GL Leaflet, Supercluster |
+| Interactive maps | Leaflet, Leaflet.heat (including simpleheat), MapLibre GL JS, MapLibre GL Leaflet, Supercluster |
 | Country lookup, paths and trips | Rapid Editor country-coder, d3-geo and supporting spatial libraries |
 | Image interaction and metadata | Panzoom and exifr |
 | Icons | [Material Design Icons](https://pictogrammers.com/library/mdi/) from Pictogrammers, with Apache 2.0 terms included |

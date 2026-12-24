@@ -2,7 +2,9 @@
 
 Browse a local photo collection from **Photos** in your sidebar. Turn a dashboard tablet into a digital picture frame, press and hold a favourite image to see its details, then jump to the day it was taken. Your existing Home Assistant dashboard stays in place.
 
-**0.1.0 is a local beta candidate.** Use the manual instructions with a locally built ZIP until there is a [GitHub release](https://github.com/terryjlynch1/ha-photo-atlas/releases) containing `photo_atlas.zip`. The repository is set up for distribution as one custom integration.
+**0.1.0 · Technical preview** · [Release downloads](https://github.com/terryjlynch1/ha-photo-atlas/releases) · [Report a problem](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose)
+
+Start with a backup and a small test folder. This preview supports one folder for playback plus extra folders for browsing. Named collections, individual frame selection and selectable map palettes are planned. See the [roadmap](ROADMAP.md).
 
 ![Photo Atlas gallery with date sorting, search, trip and day filters](docs/library.png)
 
@@ -21,21 +23,14 @@ The gallery, frame and viewer examples use generated landscapes and fictional ph
 
 Use Home Assistant Core **2026.11.0 or newer**, an administrator account and a modern browser. Take a backup before installing custom code. Choose one installation method. Photo Atlas includes both the panel and card. It needs no WallPanel installation, separate app, frontend resource entry or dashboard replacement.
 
-### Marketplace / HACS
+### Install the preview ZIP
 
-After the first published release, [open the custom repository in Home Assistant](https://my.home-assistant.io/redirect/marketplace_repository/?owner=terryjlynch1&repository=ha-photo-atlas&category=integration). The [Marketplace](https://www.home-assistant.io/integrations/marketplace/) handles HACS repositories on supported Core versions.
+1. Open [GitHub Releases](https://github.com/terryjlynch1/ha-photo-atlas/releases). Under the technical preview, download **photo_atlas.zip** and **photo_atlas.zip.sha256**. GitHub’s automatic source archive has a different layout. Developers can also [build the ZIP](DEVELOPMENT.md#build-the-installation-zip).
+2. Compare the archive’s SHA-256 with the checksum. On macOS or Linux, run `shasum -a 256 -c photo_atlas.zip.sha256` in the download folder. On Windows, compare `(Get-FileHash .\photo_atlas.zip).Hash` with the first value in the checksum file.
+3. In your Home Assistant configuration directory create `custom_components/photo_atlas/`. Extract the **contents** of the ZIP there. Verify that `custom_components/photo_atlas/manifest.json` exists directly under that folder.
+4. Restart Home Assistant and refresh the browser. Continue with **Choose photos** below.
 
-1. In Marketplace, choose **Add from link** and connect GitHub if prompted.
-2. Enter `https://github.com/terryjlynch1/ha-photo-atlas` and choose **Integration**.
-3. Install **Photo Atlas**, restart Home Assistant and refresh the browser.
-
-A custom repository can be installed directly once published. Inclusion in the public catalogue is a separate process.
-
-### Manual ZIP
-
-1. Get the release asset `photo_atlas.zip` or [build it locally](DEVELOPMENT.md#build-the-installation-zip). GitHub's automatic source archive has a different layout.
-2. In your Home Assistant configuration directory, create `custom_components/photo_atlas/`. Extract the **contents** of the ZIP there. Check that `custom_components/photo_atlas/manifest.json` exists directly under that folder.
-3. Restart Home Assistant and refresh the browser.
+The preview is distributed through GitHub. A searchable Marketplace listing requires a separate catalogue review. Do not install a second copy over a manual installation.
 
 ### Choose photos
 
@@ -75,7 +70,11 @@ Close the detail viewer or leave it idle to resume the frame. In Photos, use the
 
 Trips split when consecutive EXIF capture times are at least the configured number of days apart. Missing dates appear under **Undated**. Search matches captions and locally derived country names. Use quotation marks for a phrase. The app leaves missing GPS and timestamps blank.
 
-Enable maps in **Configure** to see **Map**. Select a trip with dated GPS photos to play its itinerary. Connections illustrate the order of photographs and cannot reconstruct the route travelled. Open a geotagged photo and select its location for a closer view. The map requires WebGL 2 and internet access from Home Assistant. If tiles fail, switch back to the grid.
+Enable maps in **Configure** to see **Map**. OpenFreeMap uses OpenStreetMap data and requires no API key. Use **Custom** to pick extra categories or **Full** for all available markings. Select a trip with dated GPS photos to play its itinerary. Connections illustrate the order of photographs and cannot reconstruct the route travelled. Open a geotagged photo and select its location for a closer view. The map requires WebGL 2 and internet access from Home Assistant. If tiles fail, switch back to the grid.
+
+## Help test the preview
+
+Try browsing, starting the frame and returning to the same photo in the gallery. Check that a photo in a library-only folder stays out of playback. Try removing the integration on a test system. [Report problems](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose) with your Core version, browser, installation method, type of storage and approximate library size. Leave out real photos, paths, coordinates, tokens and private logs. See [Security](SECURITY.md) for sensitive reports.
 
 ## Troubleshooting and removal
 
@@ -87,7 +86,7 @@ Enable maps in **Configure** to see **Map**. Select a trip with dated GPS photos
 | Frame never starts | Confirm the card is on this view, the browser setting is checked, editing has ended and the tab stays visible. |
 | Old photos after changing folders | Reload all tablets. A failed scan can leave the last catalogue visible while a mount is unavailable. |
 
-For manual updates, replace only the integration folder with the new ZIP contents, restart and refresh tabs. Keep a copy of the previous ZIP for rollback. To uninstall, remove dashboard cards and the integration entry, uninstall through Marketplace or remove the manually installed component folder, then restart. [Private caches](PRIVACY.md#removing-data) can remain after removal.
+For manual updates, replace only the integration folder with the new ZIP contents, restart and refresh tabs. Keep a copy of the previous ZIP for rollback. To uninstall, remove dashboard cards and the integration entry, remove only the installed component folder, then restart. To roll back, restore your pre-install backup or replace the component folder with your previous verified ZIP and restart. [Private caches](PRIVACY.md#removing-data) can remain after removal.
 
 ## Project information
 
