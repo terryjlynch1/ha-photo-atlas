@@ -67,13 +67,22 @@ def wait_for_core():
                 s["step"] == "user" and not s["done"] for s in steps
             ):
                 return
-        except (URLError, OSError, ValueError, HTTPException):
-            pass
+        except (URLError, OSError, ValueError, HTTPException) as error:
+            if attempt % 6 == 0:
+                print(type(error).__name__, getattr(error, "code", ""))
         if attempt % 6 == 0:
             print("Waiting for a new Core installation", attempt * 10, "s")
             if attempt:
                 try:
-                    print(guest("docker ps --format '{{.Names}} {{.Status}}'"))
+                    print(guest("docker ps --format '{{.Names}} {{.Image}} {{.Status}}'"))
+                    if attempt % 12 == 0:
+                        print(
+                            guest(
+                                "docker logs --tail 150 hassio_supervisor 2>&1 | "
+                                "grep -Ei 'homeassistant image|download|dns|timeout|connection|unhealthy' | "
+                                "sed -E 's#https?://[^ ]+#URL#g; s/[a-zA-Z0-9_.=-]{48,}/[redacted]/g' | tail -8"
+                            )
+                        )
                 except (RuntimeError, OSError, ValueError) as error:
                     print(type(error).__name__)
         time.sleep(10)

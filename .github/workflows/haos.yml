@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: ['release/**']
+    paths-ignore: ['**.md', '.github/workflows/preview.yml']
 permissions:
   contents: read
 jobs:
@@ -40,7 +41,7 @@ jobs:
             -drive if=virtio,format=raw,readonly=on,file=fixture.tar \
             -device virtio-serial-pci -chardev socket,path=guest.sock,server=on,wait=off,id=guest \
             -device virtserialport,chardev=guest,name=org.qemu.guest_agent.0 \
-            -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:18123-:8123 \
+            -nic user,ipv6=off,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:18123-:8123 \
             -serial file:boot.log -daemonize -pidfile vm.pid
           trap 'kill "$(cat vm.pid)" || true' EXIT
           python3 -u "$GITHUB_WORKSPACE/scripts/check_haos.py"
