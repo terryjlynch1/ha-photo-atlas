@@ -57,6 +57,16 @@ async function main() {
     );
     if (!filenames.length) throw Error('Missing license for ' + pkg.name);
     notices.push(pkg.name + ' ' + pkg.version);
+    // The published Leaflet.heat file embeds simpleheat, invisible to esbuild's input graph.
+    // Both copies in this version use the same author, year and two-clause licence.
+    if (pkg.name === 'leaflet.heat') {
+      const source = await readFile(directory + '/' + pkg.main, 'utf8');
+      if (pkg.version !== '0.2.0' || !source.includes('github.com/mourner/simpleheat'))
+        throw Error('Review bundled simpleheat notices before upgrading Leaflet.heat');
+      notices.push(
+        'Includes simpleheat (c) 2014, Vladimir Agafonkin · https://github.com/mourner/simpleheat',
+      );
+    }
     for (const name of filenames.sort())
       notices.push((await readFile(directory + '/' + name, 'utf8')).trim());
   }

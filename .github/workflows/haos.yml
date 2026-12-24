@@ -1,0 +1,46 @@
+name: Test packaged integration on Home Assistant OS
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/**']
+permissions:
+  contents: read
+jobs:
+  haos:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install virtual machine tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 ovmf python3-pil
+          test -c /dev/kvm
+          sudo setfacl -m "u:$(whoami):rw" /dev/kvm
+      - name: Stage the release ZIP and a synthetic image
+        run: |
+          python3 scripts/package_release.py
+          mkdir -p fixture/homeassistant/custom_components/photo_atlas fixture/media/Frame
+          unzip -q dist/photo_atlas.zip -d fixture/homeassistant/custom_components/photo_atlas
+          /usr/bin/python3 -c 'from PIL import Image; Image.new("RGB",(120,80),"teal").save("fixture/media/Frame/fixture.jpg")'
+          tar -C fixture -cf "$RUNNER_TEMP/fixture.tar" homeassistant/custom_components media/Frame
+      - name: Boot disposable Home Assistant OS 18.4 and test the install
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fLsS --retry 3 https://github.com/home-assistant/operating-system/releases/download/18.4/haos_ova-18.4.qcow2.xz -o haos.xz
+          echo "756ec485b1b153099ca53e88a5eebd63a801d56b791afe5c6d63ef94a35dc02d  haos.xz" | sha256sum -c
+          unxz haos.xz
+          cp /usr/share/OVMF/OVMF_VARS_4M.fd vars.fd
+          qemu-system-x86_64 -accel kvm -cpu host -smp 2 -m 3072 -display none \
+            -drive if=pflash,format=raw,readonly=on,file=/usr/share/OVMF/OVMF_CODE_4M.fd \
+            -drive if=pflash,format=raw,file=vars.fd \
+            -drive if=virtio,format=qcow2,file=haos \
+            -drive if=virtio,format=raw,readonly=on,file=fixture.tar,serial=atlas-fixture \
+            -device virtio-serial-pci -chardev socket,path=guest.sock,server=on,wait=off,id=guest \
+            -device virtserialport,chardev=guest,name=org.qemu.guest_agent.0 \
+            -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:18123-:8123 \
+            -serial file:boot.log -daemonize -pidfile vm.pid
+          trap 'kill "$(cat vm.pid)" || true' EXIT
+          python3 -u "$GITHUB_WORKSPACE/scripts/check_haos.py"
