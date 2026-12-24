@@ -4,7 +4,7 @@ Browse a local photo collection from **Photos** in your sidebar. Turn a dashboar
 
 **0.1.0 · Technical preview** · [Release downloads](https://github.com/terryjlynch1/ha-photo-atlas/releases) · [Report a problem](https://github.com/terryjlynch1/ha-photo-atlas/issues/new/choose)
 
-Start with a backup and a small test folder. This preview supports one folder for playback plus extra folders for browsing. Named collections, individual frame selection and selectable map palettes are planned. See the [roadmap](ROADMAP.md).
+The 0.1.0 download uses a frame folder and optional extra gallery folders. The following setup describes the development version. [Read the 0.1.0 installation guide](https://github.com/terryjlynch1/ha-photo-atlas/blob/0.1.0/README.md) for the preview. See the [roadmap](ROADMAP.md).
 
 ![Photo Atlas gallery with date sorting, search, trip and day filters](docs/library.png)
 
@@ -36,8 +36,8 @@ The preview is distributed through GitHub. A searchable Marketplace listing requ
 
 1. Create a dedicated folder in [Home Assistant media](https://www.home-assistant.io/more-info/local-media/setup-media/). For example, place a few images in `/media/Frame` on HAOS. You can also use a network share that HA already exposes as media.
 2. Go to **Settings → Devices & services → Add integration → Photo Atlas** or [start setup](https://my.home-assistant.io/redirect/config_flow_start/?domain=photo_atlas).
-3. Choose **Frame and library folder**. For the example above, use `local/Frame` when the configured media root is `local`. Choose the alias shown by your installation. A nested path such as `local/Pictures/Frame` works too.
-4. Optionally enter extra library folders, one per line, such as `local/Albums`. They appear only in Photos. Choose distinct folders without overlap. Hidden files, hidden folders and symbolic links are excluded.
+3. Use **Photo folders** to select one or more folders. The picker lists up to 500 suggestions including nested folders. Enter a path such as `local/Pictures/Holidays` for other folders. Choose a parent or its subfolders, never both. Hidden files and links are skipped.
+4. Confirm all signed-in users may view these photos. New installations start with all photos eligible for the frame. Upgrading from 0.1.0 preserves the old frame folder and excludes browsing-only folders from initial playback.
 5. Save, then open **Photos**. Large libraries take time to index. The refresh button starts a scan for admins and reloads the catalogue for other users.
 
 Use the integration’s **Configure** action to change folders, title, map access, timing and display preferences. The defaults are a 15-minute scan interval, a five-day gap between trips, 15 seconds of dashboard inactivity, two minutes per slide and two minutes before returning from frame details. Reload open dashboard tabs after changing options.

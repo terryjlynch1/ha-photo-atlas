@@ -297,6 +297,23 @@ class CatalogueTests(unittest.TestCase):
                 self.assertEqual(result["total"], 1)
                 writer.rollback()
 
+    def test_offline_share_does_not_block_local_scan(self):
+        self.photo()
+        sources = resolve_sources(
+            {"local": self.base}, {"folders": ["local/photos", "local/Albums"]}, allow_offline=True
+        )
+        store = catalogue.Catalogue(sources, self.base / "cache")
+        self.assertEqual(store.scan(True)["offline"], 1)
+        self.assertEqual(store.page()["total"], 1)
+        extra = self.base / "Albums"
+        extra.mkdir()
+        Image.new("RGB", (50, 40)).save(extra / "extra.jpg")
+        self.assertEqual(store.scan(True)["offline"], 0)
+        self.assertEqual(store.page()["total"], 2)
+        extra.rename(self.base / "offline")
+        self.assertEqual(store.scan(True)["offline"], 1)
+        self.assertEqual(store.page()["total"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

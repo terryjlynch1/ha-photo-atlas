@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0 · In development
+
+- Pick multiple nested media folders in one selector. Preserve preview settings and continue scanning local photos if a network folder goes offline.
+
 ## 0.1.0 · Technical preview
 
 - Added one configurable Home Assistant integration with a Photos sidebar panel and a dashboard card.

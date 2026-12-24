@@ -26,14 +26,29 @@ class Source:
             raise ValueError("Invalid photo directory")
 
 
-def resolve_sources(media_dirs, settings):
+def selected_folders(settings):
+    """Read the preview layout without modifying the old entry or its identifiers."""
+    if "folders" in settings:
+        return settings["folders"]
+    return [
+        name.strip()
+        for name in (
+            settings.get("frame_folder", ""),
+            *settings.get("library_folders", "").splitlines(),
+        )
+        if name.strip()
+    ]
+
+
+def resolve_sources(media_dirs, settings, allow_offline=False):
     """Use the HA media directory key and a nonempty relative path."""
-    names = [settings["frame_folder"], *settings.get("library_folders", "").splitlines()]
+    names = selected_folders(settings)
+    if not names:
+        raise ValueError("Choose at least one folder")
+    initial = settings.get("initial_frame", settings.get("frame_folder"))
     sources = {}
-    for index, name in enumerate(names):
+    for name in names:
         name = name.strip().rstrip("/")
-        if not name and index:
-            continue
         alias, _, folder = name.partition("/")
         if (
             alias not in media_dirs
@@ -41,9 +56,18 @@ def resolve_sources(media_dirs, settings):
             or any(not part or part.startswith(".") for part in folder.split("/"))
         ):
             raise ValueError("Choose a subfolder of a configured media directory")
-        base = Path(media_dirs[alias]).resolve(strict=True)
-        source = Source(base, folder, index == 0, sha256(name.encode()).hexdigest()[:24])
-        source.validate()
+        base = Path(media_dirs[alias]).resolve(strict=not allow_offline)
+        source = Source(
+            base,
+            folder,
+            initial is None or name == initial.strip().rstrip("/"),
+            sha256(name.encode()).hexdigest()[:24],
+        )
+        try:
+            source.validate()
+        except OSError:
+            if not allow_offline:
+                raise
         for other in sources.values():
             if source.path.is_relative_to(other.path) or other.path.is_relative_to(source.path):
                 raise ValueError("Photo folders must not overlap")

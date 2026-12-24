@@ -137,8 +137,10 @@ class Catalogue:
             current = current.parent
         return resolved
 
-    def source_files(self):
+    def source_files(self, offline=()):
         for namespace, source in self.sources.items():
+            if namespace in offline:
+                continue
             root = source.path
             for directory, folders, files in os.walk(
                 root, followlinks=False, onerror=self._walk_error
@@ -160,10 +162,18 @@ class Catalogue:
                     storage_path = f"{namespace}/{relative}" if namespace else relative
                     yield storage_path, name, source.frame
 
-    def scan(self):
+    def scan(self, allow_partial=False):
         self.progress = 0
-        for source in self.sources.values():
-            source.validate()
+        offline = set()
+        for key, source in self.sources.items():
+            try:
+                source.validate()
+            except OSError:
+                if not allow_partial:
+                    raise
+                offline.add(key)
+        if len(offline) == len(self.sources):
+            raise FileNotFoundError("All media folders are offline")
         seen = set()
         skipped = 0
         changed = 0
@@ -171,7 +181,7 @@ class Catalogue:
             existing = {
                 row[1]: row for row in database.execute("SELECT id,path,version,record FROM photos")
             }
-            for relative, name, frame in self.source_files():
+            for relative, name, frame in self.source_files(offline):
                 self.progress += 1
                 if self.stopped.is_set():
                     raise InterruptedError("Catalogue is shutting down")
@@ -222,8 +232,9 @@ class Catalogue:
                     Image.DecompressionBombWarning,
                 ):
                     skipped += 1
-            for folder in self.sources.values():
-                folder.validate()
+            for key, folder in self.sources.items():
+                if key not in offline:
+                    folder.validate()
             if self.stopped.is_set():
                 raise InterruptedError("Catalogue is shutting down")
             for identifier, relative, version, unused in existing.values():
@@ -241,7 +252,7 @@ class Catalogue:
             self._prune_thumbnails()
         except OSError:
             pass  # Committed catalogue remains valid, retry pruning on the next scan.
-        return {**self.page(limit=0), "changed": changed}
+        return {**self.page(limit=0), "changed": changed, "offline": len(offline)}
 
     @staticmethod
     def _walk_error(error):

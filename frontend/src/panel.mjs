@@ -482,7 +482,7 @@ class PhotoAtlasPanel extends HTMLElement {
       this._updateTripControls();
       this._status(
         result.refresh_failed
-          ? 'Refresh failed. Showing the last catalogue.'
+          ? 'Some folders could not be refreshed. Check the media mounts and retry.'
           : result.scanning
             ? 'Indexing photos… ' + result.progress + ' checked'
             : result.skipped

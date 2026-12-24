@@ -21,7 +21,7 @@ from .media import resolve_sources
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 LOGGER = logging.getLogger(__name__)
 ASSETS = "/photo_atlas_static"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 CARD = f"{ASSETS}/card.js?v={VERSION}"
 
 
@@ -48,8 +48,8 @@ class Library:
 
     async def scan(self):
         try:
-            await self.hass.async_add_executor_job(self.store.scan)
-            self.error = False
+            result = await self.hass.async_add_executor_job(self.store.scan, True)
+            self.error = bool(result["offline"])
         except Exception as error:
             if not self.closed:
                 self.error = True
@@ -77,7 +77,7 @@ async def async_setup_entry(hass, entry):
     settings = {**DEFAULTS, **entry.data, **entry.options}
     try:
         sources = await hass.async_add_executor_job(
-            resolve_sources, hass.config.media_dirs, settings
+            resolve_sources, hass.config.media_dirs, settings, True
         )
         store = await hass.async_add_executor_job(
             Catalogue, sources, hass.config.path(".storage", DOMAIN)

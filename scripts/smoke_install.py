@@ -87,7 +87,7 @@ async def check(directory, installed, args):
         form = await flow.async_init("photo_atlas", context={"source": "user"})
         assert form["type"] == "form", form["type"]
         result = await flow.async_configure(
-            form["flow_id"], {"frame_folder": "local/Frame", "maps": args.live_maps}
+            form["flow_id"], {"folders": ["local/Frame"], "maps": args.live_maps}
         )
         assert result["type"] == "create_entry", result.get("errors")
         entry = result["result"]
@@ -102,7 +102,7 @@ async def check(directory, installed, args):
         options = hass.config_entries.options
         form = await options.async_init(entry.entry_id)
         result = await options.async_configure(
-            form["flow_id"], {"frame_folder": "local/Frame", "title": "Smoke test"}
+            form["flow_id"], {"folders": ["local/Frame"], "title": "Smoke test"}
         )
         assert result["type"] == "create_entry", result.get("errors")
         await hass.async_block_till_done()
